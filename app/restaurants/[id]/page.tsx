@@ -6,16 +6,15 @@ import { StarIcon } from "lucide-react";
 import DeliveryInfo from "@/app/_components/delivery-info";
 import ProductList from "@/app/_components/product-list";
 import CartBanner from "./_components/cart-banner";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/_lib/auth";
+import { getUserFavoriteRestaurants } from "@/app/_data/favorites";
+import { getSessionUserId } from "@/app/_lib/session";
 
 interface RestaurantPageProps {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
-const RestaurantPage = async ({ params: { id } }: RestaurantPageProps) => {
+const RestaurantPage = async ({ params }: RestaurantPageProps) => {
+  const { id } = await params;
   const restaurant = await db.restaurant.findUnique({
     where: {
       id,
@@ -56,13 +55,9 @@ const RestaurantPage = async ({ params: { id } }: RestaurantPageProps) => {
   if (!restaurant) {
     return notFound();
   }
-  const session = await getServerSession(authOptions);
-
-  const userFavoriteRestaurants = await db.userFavoriteRestaurant.findMany({
-    where: {
-      userId: session?.user.id,
-    },
-  });
+  const userFavoriteRestaurants = await getUserFavoriteRestaurants(
+    await getSessionUserId(),
+  );
 
   return (
     <div>
@@ -111,14 +106,14 @@ const RestaurantPage = async ({ params: { id } }: RestaurantPageProps) => {
 
       <div className="mt-6 space-y-4">
         {/* TODO: mostrar produtos mais pedidos quando implementarmos realização de pedido */}
-        <h2 className="px-5  font-semibold">Mais Pedidos</h2>
+        <h2 className="px-5 font-semibold">Mais Pedidos</h2>
         <ProductList products={restaurant.products} />
       </div>
 
       {restaurant.categories.map((category) => (
         <div className="mt-6 space-y-4" key={category.id}>
           {/* TODO: mostrar produtos mais pedidos quando implementarmos realização de pedido */}
-          <h2 className="px-5  font-semibold">{category.name}</h2>
+          <h2 className="px-5 font-semibold">{category.name}</h2>
           <ProductList products={category.products} />
         </div>
       ))}

@@ -4,12 +4,11 @@ import ProductImage from "./_components/product-image";
 import ProductDetails from "./_components/product-details";
 
 interface ProductPageProps {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
-const ProductPage = async ({ params: { id } }: ProductPageProps) => {
+const ProductPage = async ({ params }: ProductPageProps) => {
+  const { id } = await params;
   const product = await db.product.findUnique({
     where: {
       id,

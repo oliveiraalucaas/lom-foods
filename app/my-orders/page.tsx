@@ -1,20 +1,22 @@
-import { getServerSession } from "next-auth";
 import { db } from "../_lib/prisma";
-import { authOptions } from "../_lib/auth";
+import { getSessionUserId } from "../_lib/session";
 import { redirect } from "next/navigation";
 import Header from "../_components/header";
 import OrderItem from "./_components/order-item";
 
 const MyOrdersPage = async () => {
-  const session = await getServerSession(authOptions);
+  const userId = await getSessionUserId();
 
-  if (!session?.user) {
+  if (!userId) {
     return redirect("/");
   }
 
   const orders = await db.order.findMany({
     where: {
-      userId: session.user.id,
+      userId,
+    },
+    orderBy: {
+      createdAt: "desc",
     },
     include: {
       restaurant: true,

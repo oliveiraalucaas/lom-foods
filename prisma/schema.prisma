@@ -74,12 +74,12 @@ model Restaurant {
 
 model UserFavoriteRestaurant {
   userId       String
-  user         User       @relation(fields: [userId], references: [id])
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
 
-   @@id([userId, restaurantId])
+  @@id([userId, restaurantId])
 }
 
 model Category {
@@ -107,18 +107,24 @@ model Product {
 }
 
 model OrderProduct {
-  id        String  @id @default(uuid())
-  orderId   String
-  order     Order   @relation(fields: [orderId], references: [id])
-  productId String
-  product   Product @relation(fields: [productId], references: [id])
-  quantity  Int
+  id                 String  @id @default(uuid())
+  orderId            String
+  order              Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId          String
+  product            Product @relation(fields: [productId], references: [id])
+  quantity           Int
+  /// Preço do produto no momento do pedido (sem desconto).
+  unitPrice          Decimal @db.Decimal(10, 2)
+  /// Desconto do produto no momento do pedido (0 a 100).
+  discountPercentage Int
+
+  @@unique([orderId, productId])
 }
 
 model Order {
   id                  String         @id @default(uuid())
   userId              String
-  user                User           @relation(fields: [userId], references: [id])
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   products            OrderProduct[]
   restaurant          Restaurant     @relation(fields: [restaurantId], references: [id])
   restaurantId        String
@@ -128,7 +134,9 @@ model Order {
   totalPrice          Decimal        @db.Decimal(10, 2)
   totalDiscounts      Decimal        @db.Decimal(10, 2)
   createdAt           DateTime       @default(now())
-  status              OrderStatus
+  status              OrderStatus    @default(CONFIRMED)
+
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 enum OrderStatus {

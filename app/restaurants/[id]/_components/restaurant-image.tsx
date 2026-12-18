@@ -30,7 +30,6 @@ const RestaurantImage = ({
   const { handleFavoriteClick } = useToggleFavoriteRestaurant({
     restaurantId: restaurant.id,
     userId: data?.user.id,
-    restaurantIsFavorited: isFavorite,
   });
 
   const handleBackClick = () => router.back();
