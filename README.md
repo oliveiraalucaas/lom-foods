@@ -66,21 +66,22 @@ As contas e alguns pedidos de exemplo são criados pelo `npm run setup` (seed id
 
 ## Scripts
 
-| Script                            | O que faz                                            |
-| --------------------------------- | ---------------------------------------------------- |
-| `npm run dev`                     | Servidor de desenvolvimento                          |
-| `npm run build` / `npm start`     | Build e servidor de produção                         |
-| `npm run lint`                    | ESLint                                               |
-| `npm run format` / `format:check` | Formata / confere a formatação (Prettier)            |
-| `npm run typecheck`               | Checagem de tipos (tsc)                              |
-| `npm test`                        | Testes unitários e de integração (Vitest + Postgres) |
-| `npm run test:e2e`                | Testes E2E (Playwright) contra o build de produção   |
-| `npm run setup`                   | Sobe o banco, aplica migrations e roda o seed        |
-| `npm run db:up` / `db:down`       | Sobe e para o Postgres (Docker)                      |
-| `npm run db:migrate`              | Cria e aplica uma nova migration (desenvolvimento)   |
-| `npm run db:deploy`               | Aplica migrations pendentes                          |
-| `npm run db:seed`                 | Popula o catálogo (não duplica se já houver dados)   |
-| `npm run db:reset`                | **Apaga o banco local** e recria do zero com seed    |
+| Script                            | O que faz                                                 |
+| --------------------------------- | --------------------------------------------------------- |
+| `npm run dev`                     | Servidor de desenvolvimento                               |
+| `npm run build` / `npm start`     | Build e servidor de produção                              |
+| `npm run lint`                    | ESLint                                                    |
+| `npm run format` / `format:check` | Formata / confere a formatação (Prettier)                 |
+| `npm run typecheck`               | Checagem de tipos (tsc)                                   |
+| `npm test`                        | Testes unitários e de integração (Vitest + Postgres)      |
+| `npm run test:e2e`                | Testes E2E (Playwright) contra o build de produção        |
+| `npm run test:e2e:prod`           | Testes E2E públicos contra a produção (sem criar pedidos) |
+| `npm run setup`                   | Sobe o banco, aplica migrations e roda o seed             |
+| `npm run db:up` / `db:down`       | Sobe e para o Postgres (Docker)                           |
+| `npm run db:migrate`              | Cria e aplica uma nova migration (desenvolvimento)        |
+| `npm run db:deploy`               | Aplica migrations pendentes                               |
+| `npm run db:seed`                 | Popula o catálogo (não duplica se já houver dados)        |
+| `npm run db:reset`                | **Apaga o banco local** e recria do zero com seed         |
 
 ## Testes
 
@@ -120,6 +121,7 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
 - Cada push na `main` faz deploy de produção. Cada PR ganha um deploy de preview.
 - **Previews nunca usam o banco de produção.** A integração do Neon cria um branch de banco para cada preview, a partir do de produção. Além disso, o build de preview compara o endpoint do banco com o de produção (`PRODUCTION_DATABASE_HOST`, definido só em Preview) e falha se forem o mesmo ([scripts/database-guard.mjs](scripts/database-guard.mjs)).
 - O build da Vercel ([scripts/vercel-build.mjs](scripts/vercel-build.mjs)) roda `prisma migrate deploy` e o seed, que não duplica nada, pela conexão direta do Neon (`DATABASE_URL_UNPOOLED`). Depois gera o build do Next. Em execução, o app usa a conexão com pool (`DATABASE_URL`).
+- Depois de cada deploy de produção, `npm run test:e2e:prod` roda os testes públicos contra https://lom-foods.vercel.app. O fluxo de pedidos fica de fora, para não criar dados de teste no site público.
 - Variáveis na Vercel:
   - `DATABASE_URL*`: criadas pela integração do Neon.
   - `NEXTAUTH_SECRET`: diferente em produção e em preview.
