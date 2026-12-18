@@ -8,6 +8,7 @@
  * para um branch de banco próprio do deploy, nunca para o de produção.
  */
 import { execSync } from "node:child_process";
+import { previewDatabaseError } from "./database-guard.mjs";
 
 const pooledUrl = process.env.DATABASE_URL;
 const directUrl = process.env.DATABASE_URL_UNPOOLED || pooledUrl;
@@ -16,6 +17,16 @@ if (!pooledUrl || !directUrl) {
   console.error(
     "DATABASE_URL não definida: conecte o banco Neon ao projeto na Vercel.",
   );
+  process.exit(1);
+}
+
+const guardError = previewDatabaseError({
+  vercelEnv: process.env.VERCEL_ENV,
+  databaseUrls: [pooledUrl, directUrl],
+  productionHost: process.env.PRODUCTION_DATABASE_HOST,
+});
+if (guardError) {
+  console.error(guardError);
   process.exit(1);
 }
 
