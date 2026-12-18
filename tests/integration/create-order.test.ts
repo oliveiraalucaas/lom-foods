@@ -39,7 +39,7 @@ describe("createOrder: autenticação e dono do pedido", () => {
     expect(result.success).toBe(true);
     const orders = await db.order.findMany();
     expect(orders).toHaveLength(1);
-    expect(orders[0].userId).toBe(f.alice.id);
+    expect(orders[0]?.userId).toBe(f.alice.id);
   });
 
   it("recusa campos extras do cliente (userId, totais, status)", async () => {

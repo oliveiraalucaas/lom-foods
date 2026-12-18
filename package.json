@@ -17,7 +17,9 @@
     "setup": "npm run db:up && prisma migrate deploy && prisma db seed",
     "prepare": "husky && prisma generate",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "prisma": {
     "seed": "tsx ./prisma/seed.ts"
