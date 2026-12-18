@@ -50,25 +50,26 @@ Sem as credenciais do Google, as páginas públicas (início, restaurantes, prod
 
 ### Login com Google
 
-1. Em [Google Cloud Console → Credenciais](https://console.cloud.google.com/apis/credentials), crie um **ID do cliente OAuth** do tipo *Aplicativo da Web*.
+1. Em [Google Cloud Console → Credenciais](https://console.cloud.google.com/apis/credentials), crie um **ID do cliente OAuth** do tipo _Aplicativo da Web_.
 2. Adicione o URI de redirecionamento `http://localhost:3000/api/auth/callback/google`.
 3. Copie o Client ID e o Client Secret para o `.env`.
 
 ## Scripts
 
-| Script | O que faz |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` / `npm start` | Build e servidor de produção |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | Checagem de tipos (tsc) |
-| `npm test` | Testes unitários e de integração (Vitest + Postgres) |
-| `npm run setup` | Sobe o banco, aplica migrations e roda o seed |
-| `npm run db:up` / `db:down` | Sobe e para o Postgres (Docker) |
-| `npm run db:migrate` | Cria e aplica uma nova migration (desenvolvimento) |
-| `npm run db:deploy` | Aplica migrations pendentes |
-| `npm run db:seed` | Popula o catálogo (não duplica se já houver dados) |
-| `npm run db:reset` | **Apaga o banco local** e recria do zero com seed |
+| Script                            | O que faz                                            |
+| --------------------------------- | ---------------------------------------------------- |
+| `npm run dev`                     | Servidor de desenvolvimento                          |
+| `npm run build` / `npm start`     | Build e servidor de produção                         |
+| `npm run lint`                    | ESLint                                               |
+| `npm run format` / `format:check` | Formata / confere a formatação (Prettier)            |
+| `npm run typecheck`               | Checagem de tipos (tsc)                              |
+| `npm test`                        | Testes unitários e de integração (Vitest + Postgres) |
+| `npm run setup`                   | Sobe o banco, aplica migrations e roda o seed        |
+| `npm run db:up` / `db:down`       | Sobe e para o Postgres (Docker)                      |
+| `npm run db:migrate`              | Cria e aplica uma nova migration (desenvolvimento)   |
+| `npm run db:deploy`               | Aplica migrations pendentes                          |
+| `npm run db:seed`                 | Popula o catálogo (não duplica se já houver dados)   |
+| `npm run db:reset`                | **Apaga o banco local** e recria do zero com seed    |
 
 ## Testes
 
@@ -87,6 +88,7 @@ Os testes rodam contra um **PostgreSQL real**, num banco separado: `<seu banco>_
 - **Integridade no banco:** restrições `CHECK` garantem preços não negativos, desconto entre 0 e 100, quantidade maior que zero e total igual a subtotal - descontos + entrega. Excluir um usuário remove os pedidos e favoritos dele.
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
 - **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos por minuto por usuário, 30 favoritos por minuto por usuário e 30 buscas por minuto por IP.
+- **Sacola:** um restaurante por vez, de 1 a 99 unidades por item, salva no navegador (`localStorage`) e validada ao carregar. Dado inválido ou adulterado vira sacola vazia, e o servidor recalcula tudo ao finalizar.
 - **Refazer pedido:** substitui a sacola pelos itens do pedido, sem misturar restaurantes. Os preços são recalculados no servidor ao finalizar.
 
 ## Estrutura
@@ -94,11 +96,13 @@ Os testes rodam contra um **PostgreSQL real**, num banco separado: `<seu banco>_
 ```
 app/
   _actions/      Server Actions (pedidos, favoritos) e tipo de resultado
-  _data/         Consultas reutilizáveis (favoritos do usuário)
+  _data/         Consultas no servidor (favoritos do usuário, busca de restaurantes)
   _components/   Componentes compartilhados (ui/ = shadcn)
   _context/      Estado da sacola
-  _helpers/      Cálculo de preço (compartilhado cliente/servidor) e formatação
-  _lib/          Prisma Client, NextAuth, sessão e schemas Zod
+  _helpers/      Regras puras: preço em centavos, sacola (reducer), formatação
+  _hooks/        Hooks de cliente (favoritar)
+  _types/        Tipos compartilhados derivados do Prisma
+  _lib/          Prisma, NextAuth, sessão, schemas Zod, rate limit, catálogo
   api/auth/      Rotas do NextAuth
   ...            Páginas (restaurantes, produtos, categorias, pedidos, favoritos)
 prisma/
@@ -106,7 +110,7 @@ prisma/
   migrations/    Histórico de migrations
   seed.ts        Dados de exemplo
 tests/
-  unit/          Funções puras (preço, trava do banco de testes)
+  unit/          Funções puras (preço, sacola, formatação, trava do banco de testes)
   integration/   Server Actions e restrições do banco contra Postgres real
 ```
 
