@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "../_lib/prisma";
+import { consumeRateLimit, RATE_LIMITS } from "../_lib/rate-limit";
 import { idSchema } from "../_lib/schemas";
 import { getSessionUserId } from "../_lib/session";
 import { ActionResult, fail, ok } from "./result";
@@ -15,6 +16,12 @@ export const toggleFavoriteRestaurant = async (
 ): Promise<ActionResult<{ isFavorite: boolean }>> => {
   const userId = await getSessionUserId();
   if (!userId) return fail("UNAUTHENTICATED");
+
+  const allowed = await consumeRateLimit(
+    `favorite:${userId}`,
+    RATE_LIMITS.toggleFavorite,
+  );
+  if (!allowed) return fail("RATE_LIMITED");
 
   const parsed = idSchema.safeParse(restaurantId);
   if (!parsed.success) return fail("INVALID_INPUT");
