@@ -1,4 +1,4 @@
-const { PrismaClient } = require("@prisma/client");
+import { PrismaClient } from "@prisma/client";
 
 const prismaClient = new PrismaClient();
 
@@ -19,7 +19,7 @@ const createBurguers = async (
 
   const burguerRestaurants = [
     {
-      name: "The Burguer King",
+      name: "Brasa Burger",
       imageUrl:
         "https://utfs.io/f/020e448e-a7d8-433f-9622-cb3b68f34d48-p3apya.png",
       deliveryFee: 5,
@@ -31,7 +31,7 @@ const createBurguers = async (
       },
     },
     {
-      name: "Omni Burguer",
+      name: "Smash da Vila",
       imageUrl:
         "https://utfs.io/f/d0c54665-78d0-41af-98a4-8d1f459c622c-p3apy9.png",
       deliveryFee: 5,
@@ -43,7 +43,7 @@ const createBurguers = async (
       },
     },
     {
-      name: "The Burguer Queen",
+      name: "Burger Lab",
       imageUrl:
         "https://utfs.io/f/d9834f2e-bc37-4c64-981b-cabf03018322-p3apy8.png",
       deliveryFee: 0,
@@ -55,7 +55,7 @@ const createBurguers = async (
       },
     },
     {
-      name: "Burguer House",
+      name: "Casa do Hambúrguer",
       imageUrl:
         "https://utfs.io/f/9c193fc1-9dcb-4394-8be4-d783266134dc-p3apy7.png",
       deliveryFee: 10,
@@ -80,7 +80,7 @@ const createBurguers = async (
 
     const burguerProducts = [
       {
-        name: "Cheese Burguer",
+        name: "Cheese Burger",
         price: 30,
         description: description,
         discountPercentage: 10,
@@ -98,7 +98,7 @@ const createBurguers = async (
         },
       },
       {
-        name: "Double Cheese Burguer",
+        name: "Double Cheese Burger",
         price: 40,
         description: description,
         discountPercentage: 7,
@@ -116,7 +116,7 @@ const createBurguers = async (
         },
       },
       {
-        name: "Bacon Burguer",
+        name: "Bacon Burger",
         price: 35,
         description: description,
         discountPercentage: 5,
@@ -134,7 +134,7 @@ const createBurguers = async (
         },
       },
       {
-        name: "Double Bacon Burguer",
+        name: "Double Bacon Burger",
         price: 45,
         description: description,
         discountPercentage: 10,
@@ -152,7 +152,7 @@ const createBurguers = async (
         },
       },
       {
-        name: "Chicken Burguer",
+        name: "Chicken Burger",
         price: 30,
         description: description,
         discountPercentage: 7,
@@ -170,7 +170,7 @@ const createBurguers = async (
         },
       },
       {
-        name: "Double Chicken Burguer",
+        name: "Double Chicken Burger",
         price: 40,
         description: description,
         discountPercentage: 5,
@@ -213,7 +213,7 @@ const createPizzas = async (
 
   const pizzaRestaurants = [
     {
-      name: "Pizza Hut",
+      name: "Forno Napoli",
       imageUrl:
         "https://utfs.io/f/f50301c9-7968-4d76-b4a3-b8ed24e2089c-5p2j0.png",
       deliveryFee: 5,
@@ -225,7 +225,7 @@ const createPizzas = async (
       },
     },
     {
-      name: "Omni Pizza",
+      name: "Bella Massa",
       imageUrl:
         "https://utfs.io/f/8a9eb9dc-6434-4246-91c9-1c0a60a6e5f0-5p2j1.png",
       deliveryFee: 5,
@@ -237,7 +237,7 @@ const createPizzas = async (
       },
     },
     {
-      name: "The Pizza Queen",
+      name: "Pizza & Cia",
       imageUrl:
         "https://utfs.io/f/e83dc871-19e3-4d39-8163-fb2f1e24b6b1-5p2j2.png",
       deliveryFee: 0,
@@ -249,7 +249,7 @@ const createPizzas = async (
       },
     },
     {
-      name: "Pizza House",
+      name: "Fornalha Pizzaria",
       imageUrl:
         "https://utfs.io/f/a73ec63a-7fc8-4a23-8d03-62debee79e6a-5p2j3.png",
       deliveryFee: 10,
@@ -389,7 +389,7 @@ const createJapanese = async (
 
   const japaneseRestaurants = [
     {
-      name: "Sushi House",
+      name: "Sakura Sushi",
       imageUrl:
         "https://utfs.io/f/7f52b936-9f7a-40cc-b22f-b62727ddb9cc-fu3r05.png",
       deliveryFee: 5,
@@ -401,7 +401,7 @@ const createJapanese = async (
       },
     },
     {
-      name: "Omni Sushi",
+      name: "Nori Temakeria",
       imageUrl:
         "https://utfs.io/f/f809b477-7cf1-47f5-8664-0a4566225867-fu3r06.png",
       deliveryFee: 5,
@@ -413,7 +413,7 @@ const createJapanese = async (
       },
     },
     {
-      name: "The Sushi Queen",
+      name: "Kaizen Sushi",
       imageUrl:
         "https://utfs.io/f/42bb722a-0b76-40e8-8251-cee9093bed38-fu3r07.png",
       deliveryFee: 0,
@@ -425,7 +425,7 @@ const createJapanese = async (
       },
     },
     {
-      name: "Sushi House",
+      name: "Umi Japanese Food",
       imageUrl:
         "https://utfs.io/f/de37be82-23bf-4901-aeea-b93c281bf401-fu3r08.png",
       deliveryFee: 10,
@@ -583,7 +583,7 @@ const createBrazilian = async (
 
   const brazilianRestaurants = [
     {
-      name: "Churrascaria House",
+      name: "Churrascaria Gaúcha",
       imageUrl:
         "https://utfs.io/f/5a090f6e-520f-418a-a42a-043b512314a2-n9n78u.png",
       deliveryFee: 5,
@@ -595,7 +595,7 @@ const createBrazilian = async (
       },
     },
     {
-      name: "Omni Churrascaria",
+      name: "Sabor Mineiro",
       imageUrl:
         "https://utfs.io/f/87338583-660e-47f1-a80d-6ea804298bd5-n9n78v.png",
       deliveryFee: 5,
@@ -607,7 +607,7 @@ const createBrazilian = async (
       },
     },
     {
-      name: "The Churrascaria Queen",
+      name: "Brasa & Cia",
       imageUrl:
         "https://utfs.io/f/b26b00ca-5041-46cb-9b68-a1856ed064ad-n9n78w.png",
       deliveryFee: 0,
@@ -619,7 +619,7 @@ const createBrazilian = async (
       },
     },
     {
-      name: "Churrascaria House",
+      name: "Cantina do Sertão",
       imageUrl:
         "https://utfs.io/f/c1f279ea-ac09-4e4f-9757-30018cb4c7bc-n9n78x.png",
       deliveryFee: 10,
@@ -1032,6 +1032,15 @@ const createJuices = async (restaurantId: string, categoryId: string) => {
 };
 
 const main = async () => {
+  // Idempotente: se o catálogo já existe, não duplica os dados.
+  const existingRestaurants = await prismaClient.restaurant.count();
+  if (existingRestaurants > 0) {
+    console.log(
+      `Seed ignorado: o banco já tem ${existingRestaurants} restaurantes.`,
+    );
+    return;
+  }
+
   const desertsCategory = await prismaClient.category.create({
     data: {
       name: "Sobremesas",
