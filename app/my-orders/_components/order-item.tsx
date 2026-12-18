@@ -7,31 +7,18 @@ import { Separator } from "@/app/_components/ui/separator";
 import { CartContext } from "@/app/_context/cart";
 import { buildCartFromOrder, OrderWithProducts } from "@/app/_helpers/cart";
 import { formatCurrency } from "@/app/_helpers/price";
-import { cn } from "@/app/_lib/utils";
-import { OrderStatus } from "@prisma/client";
+import OrderStatusBadge from "@/app/_components/order-status-badge";
+import { canCustomerCancel, canReviewOrder } from "@/app/_helpers/order-status";
+import CancelOrderButton from "./cancel-order-button";
+import ReviewDialog from "./review-dialog";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useContext } from "react";
 
 interface OrderItemProps {
-  order: OrderWithProducts;
+  order: OrderWithProducts & { review: { rating: number } | null };
 }
-
-const ORDER_STATUS: Record<OrderStatus, { label: string; className: string }> =
-  {
-    CONFIRMED: { label: "Confirmado", className: "bg-green-500 text-white" },
-    PREPARING: { label: "Preparando", className: "bg-amber-500 text-white" },
-    DELIVERING: { label: "Em transporte", className: "bg-blue-500 text-white" },
-    COMPLETED: {
-      label: "Finalizado",
-      className: "bg-[#EEEEEE] text-muted-foreground",
-    },
-    CANCELED: {
-      label: "Cancelado",
-      className: "bg-red-100 text-red-700",
-    },
-  };
 
 const OrderItem = ({ order }: OrderItemProps) => {
   const { replaceCart } = useContext(CartContext);
@@ -44,18 +31,9 @@ const OrderItem = ({ order }: OrderItemProps) => {
     router.push(`/restaurants/${order.restaurantId}`);
   };
   return (
-    <Card>
+    <Card data-testid="my-order" data-order-id={order.id}>
       <CardContent className="p-5">
-        <div
-          className={cn(
-            "w-fit rounded-full px-2 py-1",
-            ORDER_STATUS[order.status].className,
-          )}
-        >
-          <span className="block text-xs font-semibold">
-            {ORDER_STATUS[order.status].label}
-          </span>
-        </div>
+        <OrderStatusBadge status={order.status} />
 
         <div className="flex items-center justify-between pt-3">
           <div className="flex items-center gap-2">
@@ -106,16 +84,35 @@ const OrderItem = ({ order }: OrderItemProps) => {
           <Separator />
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm">{formatCurrency(Number(order.totalPrice))}</p>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-primary"
-            onClick={handleRedoOrderClick}
-          >
-            Refazer pedido
-          </Button>
+          <div className="flex flex-wrap items-center gap-1">
+            {canCustomerCancel(order.status) && (
+              <CancelOrderButton orderId={order.id} />
+            )}
+            {canReviewOrder(order.status) &&
+              (order.review ? (
+                <span
+                  className="text-xs text-muted-foreground"
+                  aria-label={`Sua avaliação: ${order.review.rating} de 5`}
+                >
+                  Sua nota: {"★".repeat(order.review.rating)}
+                </span>
+              ) : (
+                <ReviewDialog
+                  orderId={order.id}
+                  restaurantName={order.restaurant.name}
+                />
+              ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-primary"
+              onClick={handleRedoOrderClick}
+            >
+              Refazer pedido
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

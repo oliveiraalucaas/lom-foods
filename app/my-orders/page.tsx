@@ -25,6 +25,7 @@ const MyOrdersPage = async () => {
           product: true,
         },
       },
+      review: { select: { rating: true } },
     },
   });
 

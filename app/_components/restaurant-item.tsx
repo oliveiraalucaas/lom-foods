@@ -8,17 +8,21 @@ import { formatCurrency } from "../_helpers/price";
 import { isRestaurantFavorited } from "../_helpers/restaurant";
 import { cn } from "../_lib/utils";
 import FavoriteButton from "./favorite-button";
+import RestaurantRatingBadge from "./restaurant-rating-badge";
+import type { RestaurantRating } from "../_data/reviews";
 
 interface RestaurantItemProps {
   restaurant: Restaurant;
   className?: string;
   userFavoriteRestaurants: UserFavoriteRestaurant[];
+  rating?: RestaurantRating;
 }
 
 const RestaurantItem = ({
   restaurant,
   className,
   userFavoriteRestaurants,
+  rating,
 }: RestaurantItemProps) => {
   const isFavorite = isRestaurantFavorited(
     restaurant.id,
@@ -43,6 +47,11 @@ const RestaurantItem = ({
               alt=""
             />
           </Link>
+
+          <RestaurantRatingBadge
+            rating={rating}
+            className="pointer-events-none absolute left-2 top-2"
+          />
 
           <FavoriteButton
             restaurantId={restaurant.id}

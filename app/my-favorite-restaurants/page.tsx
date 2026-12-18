@@ -3,6 +3,7 @@ import { getUserFavoriteRestaurantsWithRestaurant } from "../_data/favorites";
 import { getSessionUserId } from "../_lib/session";
 import Header from "../_components/header";
 import RestaurantItem from "../_components/restaurant-item";
+import { getRestaurantRatings } from "../_data/reviews";
 
 const MyFavoriteRestaurants = async () => {
   const userId = await getSessionUserId();
@@ -13,6 +14,9 @@ const MyFavoriteRestaurants = async () => {
 
   const userFavoriteRestaurants =
     await getUserFavoriteRestaurantsWithRestaurant(userId);
+  const ratings = await getRestaurantRatings(
+    userFavoriteRestaurants.map(({ restaurantId }) => restaurantId),
+  );
 
   return (
     <>
@@ -27,6 +31,7 @@ const MyFavoriteRestaurants = async () => {
                 restaurant={restaurant}
                 className="min-w-full max-w-full"
                 userFavoriteRestaurants={userFavoriteRestaurants}
+                rating={ratings[restaurant.id]}
               />
             ))
           ) : (
