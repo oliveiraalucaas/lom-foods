@@ -2,17 +2,55 @@
 
 App de delivery de comida: navegue por restaurantes e categorias, monte sua sacola, finalize pedidos, acompanhe o status e avalie o que pediu. Donos de restaurante têm um painel para fazer o pedido andar: confirmado → em preparo → em transporte → entregue.
 
-> Projeto em evolução. O plano de melhorias (segurança, testes, CI, deploy) está sendo executado em fases, cada uma em um pull request.
+[![CI](https://github.com/oliveiraalucaas/lom-foods/actions/workflows/ci.yml/badge.svg)](https://github.com/oliveiraalucaas/lom-foods/actions/workflows/ci.yml)
+
+**No ar: https://lom-foods.vercel.app**
+
+### Teste em 1 minuto
+
+1. Abra https://lom-foods.vercel.app/login.
+2. Clique em **Entrar como cliente demo**, escolha um restaurante, monte a sacola e finalize o pedido.
+3. Em outra janela anônima, entre como **restaurante demo**. O painel abre com o seu pedido: avance o status até "entregue".
+4. Volte ao cliente, em **Meus Pedidos**, e avalie o pedido. A nota aparece na página do restaurante.
+
+As contas demo são compartilhadas entre visitantes: o que você fizer, outras pessoas podem ver.
+
+|                                                Início                                                 |                                              Restaurante                                              |                                               Sacola                                                |
+| :---------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
+|               <img src="docs/screenshots/home.png" width="240" alt="Página inicial" />                |    <img src="docs/screenshots/restaurante.png" width="240" alt="Página do restaurante com nota" />    |                 <img src="docs/screenshots/sacola.png" width="240" alt="Sacola" />                  |
+|                                           **Meus pedidos**                                            |                                       **Painel do restaurante**                                       |                                           **Avaliações**                                            |
+| <img src="docs/screenshots/meus-pedidos.png" width="240" alt="Meus pedidos com cancelar e avaliar" /> | <img src="docs/screenshots/painel.png" width="240" alt="Painel do restaurante com fluxo de status" /> | <img src="docs/screenshots/avaliacoes.png" width="240" alt="Avaliações na página do restaurante" /> |
+
+### Destaques
+
+- **Regras de negócio no servidor:**
+  - preços e totais são calculados no servidor, em centavos, a partir do banco;
+  - o fluxo de status do pedido tem transições validadas e concorrência otimista;
+  - só dá para avaliar pedido próprio e entregue, uma vez por pedido.
+- **Defesa em profundidade:**
+  - Zod com `.strict()` em toda Server Action;
+  - restrições `CHECK` e índices únicos no Postgres;
+  - limite de requisições atômico no próprio banco;
+  - `callbackUrl` restrito ao próprio site;
+  - dados pessoais mínimos nas telas públicas.
+- **Testes de verdade:**
+  - 176 testes de unidade e integração contra Postgres real;
+  - testes E2E com Playwright contra o build de produção;
+  - cada regra importante foi conferida com testes de mutação: a regra foi removida e o teste falhou.
+- **CI e deploy:**
+  - o GitHub Actions roda auditoria, lint, tipos, sincronia schema↔migrations, testes, build e E2E;
+  - deploy na Vercel com Neon, com um banco isolado para cada preview e uma trava no build que impede preview de usar o banco de produção.
 
 ## Stack
 
 - **Next.js 16** (App Router, Server Components e Server Actions) + **React 19** + **TypeScript**
 - **PostgreSQL** + **Prisma** (migrations e seed)
-- **NextAuth** com login pelo Google, sessões no banco
+- **NextAuth** com login pelo Google e contas demo, sessões no banco
 - **Tailwind CSS** + **shadcn/ui** (Radix)
 - **Zod** para validar toda entrada das Server Actions
-- **Vitest** com testes de integração contra PostgreSQL real
-- **Docker Compose** para o banco local
+- **Vitest** com testes de integração contra PostgreSQL real e **Playwright** para E2E
+- **Docker Compose** para o banco local; **Vercel** + **Neon** em produção
+- **GitHub Actions** para CI
 - ESLint, Prettier, Husky, lint-staged e commitlint (Conventional Commits)
 
 ## Rodando localmente
