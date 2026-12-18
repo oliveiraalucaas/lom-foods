@@ -74,6 +74,7 @@ As contas e alguns pedidos de exemplo são criados pelo `npm run setup` (seed id
 | `npm run format` / `format:check` | Formata / confere a formatação (Prettier)            |
 | `npm run typecheck`               | Checagem de tipos (tsc)                              |
 | `npm test`                        | Testes unitários e de integração (Vitest + Postgres) |
+| `npm run test:e2e`                | Testes E2E (Playwright) contra o build de produção   |
 | `npm run setup`                   | Sobe o banco, aplica migrations e roda o seed        |
 | `npm run db:up` / `db:down`       | Sobe e para o Postgres (Docker)                      |
 | `npm run db:migrate`              | Cria e aplica uma nova migration (desenvolvimento)   |
@@ -89,6 +90,28 @@ npm test
 ```
 
 Os testes rodam contra um **PostgreSQL real**, num banco separado: `<seu banco>_test`, derivado da `DATABASE_URL`, ou o valor de `TEST_DATABASE_URL`. Esse banco é recriado a partir das migrations a cada execução. Por segurança, os testes se recusam a rodar se o nome do banco não terminar em `_test`.
+
+### Testes E2E (Playwright)
+
+```bash
+npx playwright install chromium   # uma vez
+npm run build
+npm run test:e2e
+```
+
+Os testes E2E usam o **build de produção** e um banco próprio, `<seu banco>_e2e`, ou o valor de `E2E_DATABASE_URL`. Esse banco é recriado com migrations e seed a cada execução, e os testes se recusam a rodar se o nome não terminar em `_e2e`. O login usa as contas demo, então não é preciso ter credenciais do Google. Os testes cobrem:
+
+- navegação pública, busca, 404 e sacola;
+- o fluxo completo de pedido: cliente pede → dono avança até entregue → cliente avalia → a nota aparece na página do restaurante;
+- cancelamento de pedido;
+- a página falha o teste se houver qualquer erro de console.
+
+## CI
+
+O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda em todo PR e em push na `main`, em dois jobs com Postgres 17 descartável:
+
+1. **Qualidade:** `npm audit` (falha em vulnerabilidade alta ou crítica), Prettier, ESLint, TypeScript, checagem de que `schema.prisma` e as migrations estão em sincronia, testes unitários e de integração e build.
+2. **E2E:** build de produção e Playwright. Se falhar, o relatório fica como artefato.
 
 ## Segurança e regras de negócio
 
@@ -126,6 +149,7 @@ prisma/
   schema.prisma  Modelo de dados
   migrations/    Histórico de migrations
   seed.ts        Dados de exemplo
+e2e/             Testes E2E (Playwright) contra o build de produção
 tests/
   unit/          Funções puras (preço, sacola, status, URLs, formatação)
   integration/   Server Actions e restrições do banco contra Postgres real
