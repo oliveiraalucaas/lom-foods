@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/app/_lib/request", () => ({
+  getClientIp: vi.fn().mockResolvedValue("203.0.113.1"),
+}));
 import { searchForRestaurants } from "@/app/restaurants/_actions/search";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_RESULTS } from "@/app/_lib/schemas";
 import { createFixtures, db, resetDatabase } from "../helpers/db";

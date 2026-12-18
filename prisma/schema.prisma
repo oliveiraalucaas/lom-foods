@@ -146,3 +146,12 @@ enum OrderStatus {
   DELIVERING
   COMPLETED
 }
+
+/// Contador de requisições por chave (ex.: "order:<userId>") em janela fixa.
+model RateLimit {
+  key         String   @id
+  windowStart DateTime @map("window_start")
+  count       Int
+
+  @@map("rate_limits")
+}

@@ -7,6 +7,7 @@ import {
   centsToDecimalString,
 } from "../_helpers/pricing";
 import { db } from "../_lib/prisma";
+import { consumeRateLimit, RATE_LIMITS } from "../_lib/rate-limit";
 import { createOrderSchema } from "../_lib/schemas";
 import { getSessionUserId } from "../_lib/session";
 import { ActionResult, fail, ok } from "./result";
@@ -23,6 +24,10 @@ export const createOrder = async (
 ): Promise<ActionResult<{ orderId: string }>> => {
   const userId = await getSessionUserId();
   if (!userId) return fail("UNAUTHENTICATED");
+
+  if (!(await consumeRateLimit(`order:${userId}`, RATE_LIMITS.createOrder))) {
+    return fail("RATE_LIMITED");
+  }
 
   const parsed = createOrderSchema.safeParse(input);
   if (!parsed.success) return fail("INVALID_INPUT");

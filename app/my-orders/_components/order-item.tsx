@@ -5,24 +5,16 @@ import { Button } from "@/app/_components/ui/button";
 import { Card, CardContent } from "@/app/_components/ui/card";
 import { Separator } from "@/app/_components/ui/separator";
 import { CartContext } from "@/app/_context/cart";
+import { buildCartFromOrder, OrderWithProducts } from "@/app/_helpers/cart";
 import { formatCurrency } from "@/app/_helpers/price";
-import { OrderStatus, Prisma } from "@prisma/client";
+import { OrderStatus } from "@prisma/client";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useContext } from "react";
 
 interface OrderItemProps {
-  order: Prisma.OrderGetPayload<{
-    include: {
-      restaurant: true;
-      products: {
-        include: {
-          product: true;
-        };
-      };
-    };
-  }>;
+  order: OrderWithProducts;
 }
 
 const getOrderStatusLabel = (status: OrderStatus) => {
@@ -41,21 +33,13 @@ const getOrderStatusLabel = (status: OrderStatus) => {
 };
 
 const OrderItem = ({ order }: OrderItemProps) => {
-  const { addProductToCart } = useContext(CartContext);
+  const { replaceCart } = useContext(CartContext);
 
   const router = useRouter();
 
   const handleRedoOrderClick = () => {
-    for (const orderProduct of order.products) {
-      addProductToCart({
-        product: {
-          ...orderProduct.product,
-          restaurant: order.restaurant,
-          quantity: orderProduct.quantity,
-        },
-      });
-    }
-
+    // Substitui a sacola: nunca mistura itens de restaurantes diferentes.
+    replaceCart(buildCartFromOrder(order));
     router.push(`/restaurants/${order.restaurantId}`);
   };
   return (
@@ -121,7 +105,6 @@ const OrderItem = ({ order }: OrderItemProps) => {
             variant="ghost"
             size="sm"
             className="text-xs text-primary"
-            disabled={order.status !== "COMPLETED"}
             onClick={handleRedoOrderClick}
           >
             Refazer pedido

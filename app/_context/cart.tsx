@@ -35,6 +35,7 @@ interface ICartContext {
   increaseProductQuantity: (productId: string) => void;
   removeProductFromCart: (productId: string) => void;
   clearCart: () => void;
+  replaceCart: (products: CartProduct[]) => void;
 }
 
 export const CartContext = createContext<ICartContext>({
@@ -48,6 +49,7 @@ export const CartContext = createContext<ICartContext>({
   increaseProductQuantity: () => {},
   removeProductFromCart: () => {},
   clearCart: () => {},
+  replaceCart: () => {},
 });
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
@@ -65,6 +67,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const totalQuantity = products.reduce((acc, product) => {
     return acc + product.quantity;
   }, 0);
+
+  const replaceCart: ICartContext["replaceCart"] = (newProducts) => {
+    setProducts(newProducts);
+  };
 
   const clearCart = () => {
     return setProducts([]);
@@ -158,6 +164,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         totalDiscounts,
         totalQuantity,
         clearCart,
+        replaceCart,
         addProductToCart,
         decreaseProductQuantity,
         increaseProductQuantity,
