@@ -90,6 +90,7 @@ test.describe("visitante anônimo", () => {
 
   test("painel exige login e callbackUrl externo é ignorado", async ({
     page,
+    baseURL,
   }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login\?callbackUrl=(%2F|\/)dashboard/);
@@ -102,7 +103,7 @@ test.describe("visitante anônimo", () => {
       .click();
     // Depois do login, fica no próprio site (na home), nunca no domínio externo.
     await page.waitForURL(
-      (url) => url.hostname === "localhost" && url.pathname === "/",
+      (url) => url.origin === new URL(baseURL!).origin && url.pathname === "/",
     );
   });
 });

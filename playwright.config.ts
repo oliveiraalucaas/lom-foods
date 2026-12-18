@@ -8,9 +8,14 @@ try {
   // sem .env: segue com o ambiente atual
 }
 
+// Com E2E_BASE_URL, testa um site já publicado (ex.: produção), sem subir
+// servidor nem mexer em banco. Sem ela, sobe o build local num banco _e2e.
+const externalBaseUrl = process.env.E2E_BASE_URL;
 const port = Number(process.env.E2E_PORT ?? 3217);
-const baseURL = `http://localhost:${port}`;
-const databaseUrl = getE2eDatabaseUrl(process.env);
+const baseURL = externalBaseUrl ?? `http://localhost:${port}`;
+const databaseUrl = externalBaseUrl
+  ? undefined
+  : getE2eDatabaseUrl(process.env);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -34,23 +39,25 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    // Recria o banco E2E (migrations + seed com contas demo) e sobe o build
-    // de produção. Rode `npm run build` antes. O DATABASE_URL abaixo já foi
-    // validado: só bancos terminados em "_e2e".
-    command: `npx prisma migrate reset --force --skip-generate && npx next start -p ${port}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: {
-      DATABASE_URL: databaseUrl,
-      NEXTAUTH_URL: baseURL,
-      NEXTAUTH_SECRET:
-        process.env.NEXTAUTH_SECRET || "e2e-secret-somente-para-testes",
-      DEMO_LOGIN_ENABLED: "true",
-      // Sem Google no E2E: o login é pelas contas demo.
-      GOOGLE_CLIENT_ID: "",
-      GOOGLE_CLIENT_SECRET: "",
-    },
-  },
+  webServer: externalBaseUrl
+    ? undefined
+    : {
+        // Recria o banco E2E (migrations + seed com contas demo) e sobe o build
+        // de produção. Rode `npm run build` antes. O DATABASE_URL abaixo já foi
+        // validado: só bancos terminados em "_e2e".
+        command: `npx prisma migrate reset --force --skip-generate && npx next start -p ${port}`,
+        url: baseURL,
+        reuseExistingServer: false,
+        timeout: 120_000,
+        env: {
+          DATABASE_URL: databaseUrl as string,
+          NEXTAUTH_URL: baseURL,
+          NEXTAUTH_SECRET:
+            process.env.NEXTAUTH_SECRET || "e2e-secret-somente-para-testes",
+          DEMO_LOGIN_ENABLED: "true",
+          // Sem Google no E2E: o login é pelas contas demo.
+          GOOGLE_CLIENT_ID: "",
+          GOOGLE_CLIENT_SECRET: "",
+        },
+      },
 });
