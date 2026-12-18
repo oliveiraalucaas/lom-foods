@@ -19,13 +19,16 @@ App de delivery de comida: navegue por restaurantes e categorias, monte sua saco
 
 ### Pré-requisitos
 
-- Node.js 20.9+ (recomendado: 22 ou 24 LTS)
+- Node.js 24 LTS (mínimo 22.12). Com nvm: `nvm install && nvm use`, que lê o `.nvmrc`
+- npm 11 (vem com o Node 24)
 - Docker (com Docker Compose)
 
 ### Passo a passo
 
 ```bash
-# 1. Instale as dependências (também gera o Prisma Client e ativa os git hooks)
+# 1. Instale as dependências (também gera o Prisma Client e ativa os git hooks).
+#    O npm 11 só roda scripts de instalação dos pacotes listados em "allowScripts"
+#    no package.json (hoje: Prisma e esbuild).
 npm install
 
 # 2. Crie o arquivo de ambiente e preencha os valores
@@ -83,6 +86,8 @@ Os testes rodam contra um **PostgreSQL real**, num banco separado: `<seu banco>_
 - **Histórico:** cada item do pedido guarda o preço e o desconto do momento da compra.
 - **Integridade no banco:** restrições `CHECK` garantem preços não negativos, desconto entre 0 e 100, quantidade maior que zero e total igual a subtotal - descontos + entrega. Excluir um usuário remove os pedidos e favoritos dele.
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
+- **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos por minuto por usuário, 30 favoritos por minuto por usuário e 30 buscas por minuto por IP.
+- **Refazer pedido:** substitui a sacola pelos itens do pedido, sem misturar restaurantes. Os preços são recalculados no servidor ao finalizar.
 
 ## Estrutura
 
