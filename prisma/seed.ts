@@ -1,4 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { OrderStatus, PrismaClient } from "@prisma/client";
+import { DEMO_ACCOUNTS } from "../app/_lib/demo";
+import {
+  calculateOrderTotals,
+  centsToDecimalString,
+} from "../app/_helpers/pricing";
 
 const prismaClient = new PrismaClient();
 
@@ -1031,12 +1036,12 @@ const createJuices = async (restaurantId: string, categoryId: string) => {
   }
 };
 
-const main = async () => {
+const seedCatalog = async () => {
   // Idempotente: se o catálogo já existe, não duplica os dados.
   const existingRestaurants = await prismaClient.restaurant.count();
   if (existingRestaurants > 0) {
     console.log(
-      `Seed ignorado: o banco já tem ${existingRestaurants} restaurantes.`,
+      `Catálogo ignorado: o banco já tem ${existingRestaurants} restaurantes.`,
     );
     return;
   }
@@ -1061,6 +1066,120 @@ const main = async () => {
   await createPizzas(desertsCategory.id, juicesCategory.id);
   await createJapanese(desertsCategory.id, juicesCategory.id);
   await createBrazilian(desertsCategory.id, juicesCategory.id);
+};
+
+/** Restaurantes administrados pela conta demo de restaurante. */
+const DEMO_OWNED_RESTAURANTS = ["Brasa Burger", "Sakura Sushi"];
+
+const createDemoOrder = async (
+  userId: string,
+  restaurantName: string,
+  status: OrderStatus,
+  review?: { rating: number; comment: string },
+) => {
+  const restaurant = await prismaClient.restaurant.findFirstOrThrow({
+    where: { name: restaurantName },
+    include: {
+      // Pratos principais (sem sobremesas e sucos, que todo restaurante tem).
+      products: {
+        where: { category: { name: { notIn: ["Sobremesas", "Sucos"] } } },
+        take: 2,
+        orderBy: { name: "asc" },
+      },
+    },
+  });
+
+  const lines = restaurant.products.map((product, index) => ({
+    productId: product.id,
+    price: product.price,
+    discountPercentage: product.discountPercentage,
+    quantity: index + 1,
+  }));
+  const totals = calculateOrderTotals(lines, restaurant.deliveryFee);
+
+  const order = await prismaClient.order.create({
+    data: {
+      userId,
+      restaurantId: restaurant.id,
+      status,
+      deliveryTimeMinutes: restaurant.deliveryTimeMinutes,
+      deliveryFee: centsToDecimalString(totals.deliveryFeeCents),
+      subtotalPrice: centsToDecimalString(totals.subtotalCents),
+      totalDiscounts: centsToDecimalString(totals.totalDiscountsCents),
+      totalPrice: centsToDecimalString(totals.totalCents),
+      products: {
+        createMany: {
+          data: lines.map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPrice: line.price,
+            discountPercentage: line.discountPercentage,
+          })),
+        },
+      },
+    },
+  });
+
+  if (review) {
+    await prismaClient.review.create({
+      data: {
+        orderId: order.id,
+        userId,
+        restaurantId: restaurant.id,
+        ...review,
+      },
+    });
+  }
+};
+
+/**
+ * Contas demo (sem senha: o login é feito pela action de demo, que só
+ * funciona com DEMO_LOGIN_ENABLED=true). Idempotente.
+ */
+const seedDemo = async () => {
+  for (const account of Object.values(DEMO_ACCOUNTS)) {
+    await prismaClient.user.upsert({
+      where: { email: account.email },
+      update: {},
+      create: { id: account.id, email: account.email, name: account.name },
+    });
+  }
+
+  const owner = await prismaClient.user.findUniqueOrThrow({
+    where: { email: DEMO_ACCOUNTS.owner.email },
+  });
+  await prismaClient.restaurant.updateMany({
+    where: { name: { in: DEMO_OWNED_RESTAURANTS }, ownerId: null },
+    data: { ownerId: owner.id },
+  });
+
+  const customer = await prismaClient.user.findUniqueOrThrow({
+    where: { email: DEMO_ACCOUNTS.customer.email },
+  });
+  const existingOrders = await prismaClient.order.count({
+    where: { userId: customer.id },
+  });
+  if (existingOrders > 0) {
+    console.log("Pedidos demo ignorados: o cliente demo já tem pedidos.");
+    return;
+  }
+
+  await createDemoOrder(customer.id, "Sakura Sushi", OrderStatus.COMPLETED, {
+    rating: 5,
+    comment: "Chegou rápido e muito bem embalado.",
+  });
+  await createDemoOrder(customer.id, "Forno Napoli", OrderStatus.COMPLETED, {
+    rating: 4,
+    comment: "Pizza ótima, só demorou um pouco.",
+  });
+  await createDemoOrder(customer.id, "Brasa Burger", OrderStatus.COMPLETED);
+  await createDemoOrder(customer.id, "Brasa Burger", OrderStatus.CONFIRMED);
+  console.log("Contas e pedidos demo criados.");
+};
+
+const main = async () => {
+  await seedCatalog();
+  await seedDemo();
 };
 
 main()
