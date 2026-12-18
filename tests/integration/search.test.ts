@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/app/_lib/request", () => ({
   getClientIp: vi.fn().mockResolvedValue("203.0.113.1"),
 }));
-import { searchForRestaurants } from "@/app/restaurants/_actions/search";
+import { searchRestaurants } from "@/app/_data/restaurants";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_RESULTS } from "@/app/_lib/schemas";
 import { createFixtures, db, resetDatabase } from "../helpers/db";
 
@@ -12,10 +12,13 @@ beforeEach(async () => {
   await createFixtures();
 });
 
-describe("searchForRestaurants", () => {
+describe("searchRestaurants", () => {
   it("busca sem diferenciar maiúsculas", async () => {
-    const result = await searchForRestaurants("restaurante a");
-    expect(result.map((r) => r.name)).toEqual(["Restaurante A"]);
+    const result = await searchRestaurants("restaurante a");
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.term).toBe("restaurante a");
+    expect(result.restaurants.map((r) => r.name)).toEqual(["Restaurante A"]);
   });
 
   it.each([
@@ -23,8 +26,8 @@ describe("searchForRestaurants", () => {
     ["só espaços", "   "],
     ["longa demais", "a".repeat(MAX_SEARCH_LENGTH + 1)],
     ["não-string", { contains: "" }],
-  ])("busca %s retorna lista vazia", async (_label, search) => {
-    expect(await searchForRestaurants(search)).toEqual([]);
+  ])("busca %s é recusada como inválida", async (_label, search) => {
+    expect(await searchRestaurants(search)).toEqual({ status: "invalid" });
   });
 
   it(`limita a ${MAX_SEARCH_RESULTS} resultados`, async () => {
@@ -37,7 +40,9 @@ describe("searchForRestaurants", () => {
       })),
     });
 
-    const result = await searchForRestaurants("restaurante");
-    expect(result).toHaveLength(MAX_SEARCH_RESULTS);
+    const result = await searchRestaurants("restaurante");
+    expect(result.status === "ok" && result.restaurants).toHaveLength(
+      MAX_SEARCH_RESULTS,
+    );
   });
 });
