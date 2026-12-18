@@ -39,3 +39,8 @@ next-env.d.ts
 
 # docker
 .postgres-data
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
