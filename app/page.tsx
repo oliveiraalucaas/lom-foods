@@ -5,6 +5,7 @@ import ProductList from "./_components/product-list";
 import { Button } from "./_components/ui/button";
 import { ChevronRightIcon } from "lucide-react";
 import { db } from "./_lib/prisma";
+import { FEATURED_CATEGORY_NAMES, findCategoryIdByName } from "./_lib/catalog";
 import PromoBanner from "./_components/promo-banner";
 import RestaurantList from "./_components/restaurant-list";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import Link from "next/link";
 // Os dados vêm do banco a cada requisição (não congelar no build).
 export const dynamic = "force-dynamic";
 
-const fetch = async () => {
+const getHomeData = async () => {
   const getProducts = db.product.findMany({
     where: {
       discountPercentage: {
@@ -29,29 +30,31 @@ const fetch = async () => {
     },
   });
 
-  const getBurguersCategory = db.category.findFirst({
-    where: {
-      name: "Hambúrgueres",
-    },
-  });
-
-  const getPizzasCategory = db.category.findFirst({
-    where: {
-      name: "Pizzas",
-    },
-  });
-
-  const [products, burguersCategory, pizzasCategory] = await Promise.all([
+  const [products, burgersCategoryId, pizzasCategoryId] = await Promise.all([
     getProducts,
-    getBurguersCategory,
-    getPizzasCategory,
+    findCategoryIdByName(FEATURED_CATEGORY_NAMES.burgers),
+    findCategoryIdByName(FEATURED_CATEGORY_NAMES.pizzas),
   ]);
 
-  return { products, burguersCategory, pizzasCategory };
+  return { products, burgersCategoryId, pizzasCategoryId };
 };
 
+/** Banner vira link só se a categoria existir (evita /categories/undefined). */
+const CategoryBannerLink = ({
+  categoryId,
+  children,
+}: {
+  categoryId: string | null;
+  children: React.ReactNode;
+}) =>
+  categoryId ? (
+    <Link href={`/categories/${categoryId}/products`}>{children}</Link>
+  ) : (
+    <>{children}</>
+  );
+
 const Home = async () => {
-  const { products, burguersCategory, pizzasCategory } = await fetch();
+  const { products, burgersCategoryId, pizzasCategoryId } = await getHomeData();
 
   return (
     <>
@@ -65,12 +68,13 @@ const Home = async () => {
       </div>
 
       <div className="px-5 pt-6">
-        <Link href={`/categories/${pizzasCategory?.id}/products`}>
+        <CategoryBannerLink categoryId={pizzasCategoryId}>
           <PromoBanner
             src="/promo-banner-01.png"
             alt="Até 30% de desconto em pizzas!"
+            priority
           />
-        </Link>
+        </CategoryBannerLink>
       </div>
 
       <div className="space-y-4 pt-6">
@@ -92,12 +96,12 @@ const Home = async () => {
       </div>
 
       <div className="px-5 pt-6">
-        <Link href={`/categories/${burguersCategory?.id}/products`}>
+        <CategoryBannerLink categoryId={burgersCategoryId}>
           <PromoBanner
             src="/promo-banner-02.png"
             alt="A partir de R$17,90 em lanches"
           />
-        </Link>
+        </CategoryBannerLink>
       </div>
 
       <div className="space-y-4 py-6">

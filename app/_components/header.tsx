@@ -21,6 +21,7 @@ import {
 } from "./ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Separator } from "./ui/separator";
+import { getInitials } from "../_helpers/user";
 
 const Header = () => {
   const { data } = useSession();
@@ -46,6 +47,7 @@ const Header = () => {
             size="icon"
             variant="outline"
             className="border-none bg-transparent"
+            aria-label="Abrir menu"
           >
             <MenuIcon />
           </Button>
@@ -65,8 +67,7 @@ const Header = () => {
                       src={data?.user?.image as string | undefined}
                     />
                     <AvatarFallback>
-                      {data?.user?.name?.split(" ")[0][0]}
-                      {data?.user?.name?.split(" ")[1][0]}
+                      {getInitials(data.user.name)}
                     </AvatarFallback>
                   </Avatar>
 
@@ -83,7 +84,11 @@ const Header = () => {
             <>
               <div className="flex items-center justify-between pt-10">
                 <h2 className="font-semibold">Olá. Faça seu login!</h2>
-                <Button size="icon" onClick={handleSignInClick}>
+                <Button
+                  size="icon"
+                  onClick={handleSignInClick}
+                  aria-label="Entrar"
+                >
                   <LogInIcon />
                 </Button>
               </div>
@@ -98,9 +103,12 @@ const Header = () => {
             <Button
               variant="ghost"
               className="w-full justify-start space-x-3 rounded-full text-sm font-normal"
+              asChild
             >
-              <HomeIcon size={16} />
-              <span className="block">Início</span>
+              <Link href="/">
+                <HomeIcon size={16} />
+                <span className="block">Início</span>
+              </Link>
             </Button>
 
             {data?.user && (

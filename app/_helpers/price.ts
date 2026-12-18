@@ -1,18 +1,36 @@
-import { Product } from "@prisma/client";
+import { calculateLineTotalCents, centsToNumber, DecimalLike } from "./pricing";
 
-export const calculateProductTotalPrice = (product: Product): number => {
-  if (product.discountPercentage === 0) {
-    return Number(product.price);
-  }
+interface PriceFields {
+  price: DecimalLike;
+  discountPercentage: number;
+}
 
-  const discount = Number(product.price) * (product.discountPercentage / 100);
+/** Preço unitário com desconto (mesma regra de arredondamento do pedido). */
+export const calculateProductTotalPrice = (product: PriceFields): number =>
+  centsToNumber(
+    calculateLineTotalCents({
+      price: product.price,
+      discountPercentage: product.discountPercentage,
+      quantity: 1,
+    }),
+  );
 
-  return Number(product.price) - discount;
-};
+/** Total de um item da sacola (com desconto). */
+export const calculateCartItemTotal = (
+  product: PriceFields & { quantity: number },
+): number =>
+  centsToNumber(
+    calculateLineTotalCents({
+      price: product.price,
+      discountPercentage: product.discountPercentage,
+      quantity: product.quantity,
+    }),
+  );
 
-export const formatCurrency = (value: number): string => {
-  return `R$${Intl.NumberFormat("pt-BR", {
-    currency: "BRL",
-    minimumFractionDigits: 2,
-  }).format(value)}`;
-};
+const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+export const formatCurrency = (value: number): string =>
+  currencyFormatter.format(value);
