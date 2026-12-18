@@ -1,27 +1,29 @@
+"use client";
+
+import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { toggleFavoriteRestaurant } from "../_actions/restaurant";
 import { actionErrorMessages } from "../_actions/result";
-import { UserFavoriteRestaurant } from "@prisma/client";
-import { useRouter } from "next/navigation";
 
-interface UseToggleFavoriteRestaurantProps {
-  userId?: string;
-  userFavoriteRestaurants?: UserFavoriteRestaurant[];
-  restaurantId: string;
-}
-
-const useToggleFavoriteRestaurant = ({
-  userId,
-  restaurantId,
-}: UseToggleFavoriteRestaurantProps) => {
+/**
+ * Favoritar/desfavoritar um restaurante. O usuário é lido da sessão no
+ * servidor; aqui só usamos a sessão para pedir login antes.
+ */
+const useToggleFavoriteRestaurant = (restaurantId: string) => {
   const router = useRouter();
+  const { status } = useSession();
+  const [isPending, setIsPending] = useState(false);
 
   const handleFavoriteClick = async () => {
-    if (!userId) {
+    if (status !== "authenticated") {
       toast.error(actionErrorMessages.UNAUTHENTICATED);
       return;
     }
+    if (isPending) return;
 
+    setIsPending(true);
     try {
       const result = await toggleFavoriteRestaurant(restaurantId);
       if (!result.success) {
@@ -29,7 +31,7 @@ const useToggleFavoriteRestaurant = ({
         return;
       }
 
-      toast(
+      toast.success(
         result.data.isFavorite
           ? "Restaurante favoritado."
           : "Restaurante removido dos favoritos.",
@@ -42,10 +44,16 @@ const useToggleFavoriteRestaurant = ({
       );
     } catch {
       toast.error("Erro ao favoritar restaurante.");
+    } finally {
+      setIsPending(false);
     }
   };
 
-  return { handleFavoriteClick };
+  return {
+    handleFavoriteClick,
+    isPending,
+    isAuthenticated: status === "authenticated",
+  };
 };
 
 export default useToggleFavoriteRestaurant;
