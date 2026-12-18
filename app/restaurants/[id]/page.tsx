@@ -2,12 +2,14 @@ import { db } from "@/app/_lib/prisma";
 import { notFound } from "next/navigation";
 import RestaurantImage from "./_components/restaurant-image";
 import Image from "next/image";
-import { StarIcon } from "lucide-react";
 import DeliveryInfo from "@/app/_components/delivery-info";
 import ProductList from "@/app/_components/product-list";
 import CartBanner from "./_components/cart-banner";
 import { getUserFavoriteRestaurants } from "@/app/_data/favorites";
 import { getSessionUserId } from "@/app/_lib/session";
+import { getRecentReviews, getRestaurantRatings } from "@/app/_data/reviews";
+import RestaurantRatingBadge from "@/app/_components/restaurant-rating-badge";
+import RestaurantReviews from "./_components/restaurant-reviews";
 
 interface RestaurantPageProps {
   params: Promise<{ id: string }>;
@@ -55,9 +57,11 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
   if (!restaurant) {
     return notFound();
   }
-  const userFavoriteRestaurants = await getUserFavoriteRestaurants(
-    await getSessionUserId(),
-  );
+  const [userFavoriteRestaurants, ratings, reviews] = await Promise.all([
+    getSessionUserId().then(getUserFavoriteRestaurants),
+    getRestaurantRatings([restaurant.id]),
+    getRecentReviews(restaurant.id),
+  ]);
 
   return (
     <div>
@@ -81,10 +85,10 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
           <h1 className="text-xl font-semibold">{restaurant.name}</h1>
         </div>
 
-        <div className="flex items-center gap-[3px] rounded-full bg-foreground px-2 py-[2px] text-white">
-          <StarIcon size={12} className="fill-yellow-400 text-yellow-400" />
-          <span className="text-xs font-semibold">5.0</span>
-        </div>
+        <RestaurantRatingBadge
+          rating={ratings[restaurant.id]}
+          className="bg-foreground [&>span]:text-white"
+        />
       </div>
 
       <div className="px-5">
@@ -117,6 +121,10 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
           <ProductList products={category.products} />
         </div>
       ))}
+
+      <RestaurantReviews reviews={reviews} />
+
+      <div className="h-24" aria-hidden />
 
       <CartBanner restaurant={restaurant} />
     </div>

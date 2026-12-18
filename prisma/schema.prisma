@@ -47,6 +47,8 @@ model User {
   sessions            Session[]
   orders              Order[]
   favoriteRestaurants UserFavoriteRestaurant[]
+  ownedRestaurants    Restaurant[]             @relation("RestaurantOwner")
+  reviews             Review[]
 
   @@map("users")
 }
@@ -70,6 +72,12 @@ model Restaurant {
   products            Product[]
   orders              Order[]
   usersWhoFavorited   UserFavoriteRestaurant[]
+  /// Dono do restaurante (pode gerenciar os pedidos no painel).
+  ownerId             String?
+  owner               User?                    @relation("RestaurantOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  reviews             Review[]
+
+  @@index([ownerId])
 }
 
 model UserFavoriteRestaurant {
@@ -135,8 +143,28 @@ model Order {
   totalDiscounts      Decimal        @db.Decimal(10, 2)
   createdAt           DateTime       @default(now())
   status              OrderStatus    @default(CONFIRMED)
+  statusUpdatedAt     DateTime       @default(now())
+  review              Review?
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([restaurantId, status])
+}
+
+/// Avaliação de um pedido concluído (uma por pedido).
+model Review {
+  id           String     @id @default(uuid())
+  orderId      String     @unique
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  /// Nota de 1 a 5.
+  rating       Int
+  comment      String?
+  createdAt    DateTime   @default(now())
+
+  @@index([restaurantId, createdAt(sort: Desc)])
 }
 
 enum OrderStatus {

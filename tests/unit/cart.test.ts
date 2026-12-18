@@ -38,6 +38,7 @@ const order = (
     imageUrl: "https://example.com/a.png",
     deliveryFee: D("5.00"),
     deliveryTimeMinutes: 30,
+    ownerId: null,
   },
   deliveryFee: D("5.00"),
   deliveryTimeMinutes: 30,
@@ -46,6 +47,7 @@ const order = (
   totalDiscounts: D("0"),
   createdAt: now,
   status: "CONFIRMED",
+  statusUpdatedAt: now,
   products: items.map(({ product, quantity }, i) => ({
     id: `item-${i}`,
     orderId: "order-1",

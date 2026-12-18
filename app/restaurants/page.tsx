@@ -3,6 +3,7 @@ import Header from "../_components/header";
 import RestaurantItem from "../_components/restaurant-item";
 import { getUserFavoriteRestaurants } from "../_data/favorites";
 import { searchRestaurants } from "../_data/restaurants";
+import { getRestaurantRatings } from "../_data/reviews";
 import { getSessionUserId } from "../_lib/session";
 
 export const metadata: Metadata = { title: "Buscar restaurantes" };
@@ -19,6 +20,9 @@ const RestaurantsPage = async ({ searchParams }: RestaurantsPageProps) => {
     searchRestaurants(term),
     getSessionUserId().then(getUserFavoriteRestaurants),
   ]);
+  const ratings = await getRestaurantRatings(
+    result.status === "ok" ? result.restaurants.map(({ id }) => id) : [],
+  );
 
   return (
     <>
@@ -53,6 +57,7 @@ const RestaurantsPage = async ({ searchParams }: RestaurantsPageProps) => {
                     restaurant={restaurant}
                     className="min-w-full max-w-full"
                     userFavoriteRestaurants={userFavoriteRestaurants}
+                    rating={ratings[restaurant.id]}
                   />
                 ))}
               </div>

@@ -11,6 +11,9 @@ export const RATE_LIMITS = {
   createOrder: { limit: 10, windowSeconds: 60 },
   toggleFavorite: { limit: 30, windowSeconds: 60 },
   search: { limit: 30, windowSeconds: 60 },
+  updateOrderStatus: { limit: 60, windowSeconds: 60 },
+  createReview: { limit: 10, windowSeconds: 60 },
+  demoLogin: { limit: 10, windowSeconds: 60 },
 } satisfies Record<string, RateLimitRule>;
 
 /**

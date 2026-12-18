@@ -1,6 +1,6 @@
 # LOM Foods
 
-App de delivery de comida: navegue por restaurantes e categorias, monte sua sacola, finalize pedidos, acompanhe o histórico e salve restaurantes favoritos.
+App de delivery de comida: navegue por restaurantes e categorias, monte sua sacola, finalize pedidos, acompanhe o status e avalie o que pediu. Donos de restaurante têm um painel para fazer o pedido andar: confirmado → em preparo → em transporte → entregue.
 
 > Projeto em evolução. O plano de melhorias (segurança, testes, CI, deploy) está sendo executado em fases, cada uma em um pull request.
 
@@ -36,6 +36,7 @@ cp .env.example .env
 #    - troque POSTGRES_PASSWORD e use a mesma senha no DATABASE_URL
 #    - gere o NEXTAUTH_SECRET: openssl rand -base64 32
 #    - (opcional) GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET para habilitar o login
+#    - (opcional) DEMO_LOGIN_ENABLED=true para as contas de demonstração
 
 # 3. Suba o banco, aplique as migrations e popule com dados de exemplo
 npm run setup
@@ -46,7 +47,16 @@ npm run dev
 
 Acesse http://localhost:3000.
 
-Sem as credenciais do Google, as páginas públicas (início, restaurantes, produtos, busca) funcionam normalmente. Login, pedidos e favoritos exigem as credenciais.
+Sem as credenciais do Google, as páginas públicas (início, restaurantes, produtos, busca) funcionam normalmente. Para testar o resto sem Google, use as contas de demonstração.
+
+### Contas de demonstração
+
+Com `DEMO_LOGIN_ENABLED=true`, a página `/login` mostra dois botões:
+
+- **Cliente demo:** faz pedidos, cancela enquanto o pedido está confirmado e avalia pedidos entregues.
+- **Restaurante demo:** dono do Brasa Burger e do Sakura Sushi; abre o painel em `/dashboard` e muda o status dos pedidos.
+
+As contas e alguns pedidos de exemplo são criados pelo `npm run setup` (seed idempotente). São contas **compartilhadas**: qualquer visitante usa as mesmas. A sessão demo dura 1 dia.
 
 ### Login com Google
 
@@ -87,30 +97,37 @@ Os testes rodam contra um **PostgreSQL real**, num banco separado: `<seu banco>_
 - **Histórico:** cada item do pedido guarda o preço e o desconto do momento da compra.
 - **Integridade no banco:** restrições `CHECK` garantem preços não negativos, desconto entre 0 e 100, quantidade maior que zero e total igual a subtotal - descontos + entrega. Excluir um usuário remove os pedidos e favoritos dele.
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
-- **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos por minuto por usuário, 30 favoritos por minuto por usuário e 30 buscas por minuto por IP.
+- **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos, 30 favoritos, 60 mudanças de status e 10 avaliações por minuto por usuário; 30 buscas e 10 logins demo por minuto por IP.
 - **Sacola:** um restaurante por vez, de 1 a 99 unidades por item, salva no navegador (`localStorage`) e validada ao carregar. Dado inválido ou adulterado vira sacola vazia, e o servidor recalcula tudo ao finalizar.
+- **Status do pedido:** só o dono do restaurante muda o status, e só pelas transições válidas (confirmado → em preparo → em transporte → entregue; cancelar até sair para entrega). Para quem não é dono, o pedido "não existe". A gravação só acontece se o status ainda for o que foi lido (concorrência otimista), então dois cliques ou duas abas não geram saltos.
+- **Cancelamento pelo cliente:** só do próprio pedido e só enquanto ele está confirmado.
+- **Avaliações:** só do próprio pedido, só depois de entregue e uma vez por pedido (índice único). Nota de 1 a 5 e comentário de até 280 caracteres, garantidos também por `CHECK` no banco. Na página pública aparece só o primeiro nome de quem avaliou.
+- **Painel do restaurante:** quem não é dono recebe 404. Do cliente, o painel mostra só o primeiro nome.
+- **Login demo:** desligado por padrão (`DEMO_LOGIN_ENABLED`). Aceita só as duas contas conhecidas, tem limite por IP (10 por minuto) e cria a sessão no banco com token aleatório em cookie `httpOnly`. O destino depois do login (`callbackUrl`) só pode ser uma página do próprio site.
 - **Refazer pedido:** substitui a sacola pelos itens do pedido, sem misturar restaurantes. Os preços são recalculados no servidor ao finalizar.
 
 ## Estrutura
 
 ```
 app/
-  _actions/      Server Actions (pedidos, favoritos) e tipo de resultado
-  _data/         Consultas no servidor (favoritos do usuário, busca de restaurantes)
+  _actions/      Server Actions (pedidos, status, avaliações, favoritos, login demo)
+  _data/         Consultas no servidor (favoritos, busca, notas, painel do dono)
   _components/   Componentes compartilhados (ui/ = shadcn)
   _context/      Estado da sacola
-  _helpers/      Regras puras: preço em centavos, sacola (reducer), formatação
+  _helpers/      Regras puras: preço em centavos, sacola, fluxo de status, URLs
   _hooks/        Hooks de cliente (favoritar)
   _types/        Tipos compartilhados derivados do Prisma
   _lib/          Prisma, NextAuth, sessão, schemas Zod, rate limit, catálogo
   api/auth/      Rotas do NextAuth
+  dashboard/     Painel do dono do restaurante
+  login/         Login (Google e contas demo)
   ...            Páginas (restaurantes, produtos, categorias, pedidos, favoritos)
 prisma/
   schema.prisma  Modelo de dados
   migrations/    Histórico de migrations
   seed.ts        Dados de exemplo
 tests/
-  unit/          Funções puras (preço, sacola, formatação, trava do banco de testes)
+  unit/          Funções puras (preço, sacola, status, URLs, formatação)
   integration/   Server Actions e restrições do banco contra Postgres real
 ```
 

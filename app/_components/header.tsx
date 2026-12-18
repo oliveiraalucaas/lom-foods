@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   MenuIcon,
   ScrollTextIcon,
+  StoreIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { signIn, signOut, useSession } from "next-auth/react";
@@ -134,6 +135,19 @@ const Header = () => {
                     <span className="block">Restaurantes Favoritos</span>
                   </Link>
                 </Button>
+
+                {data.user.ownsRestaurant && (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start space-x-3 rounded-full text-sm font-normal"
+                    asChild
+                  >
+                    <Link href="/dashboard">
+                      <StoreIcon size={16} />
+                      <span className="block">Painel do restaurante</span>
+                    </Link>
+                  </Button>
+                )}
               </>
             )}
           </div>
