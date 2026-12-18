@@ -21,7 +21,8 @@ const ProductImage = ({ product }: ProductImageProps) => {
         src={product.imageUrl}
         alt={product.name}
         fill
-        sizes="100%"
+        sizes="100vw"
+        priority
         className="object-cover"
       />
 
@@ -29,6 +30,7 @@ const ProductImage = ({ product }: ProductImageProps) => {
         className="absolute left-4 top-4 rounded-full bg-white text-foreground hover:text-white"
         size="icon"
         onClick={handleBackClick}
+        aria-label="Voltar"
       >
         <ChevronLeftIcon />
       </Button>

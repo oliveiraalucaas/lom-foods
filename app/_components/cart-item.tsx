@@ -1,9 +1,10 @@
 import Image from "next/image";
-import { CartContext, CartProduct } from "../_context/cart";
-import { calculateProductTotalPrice, formatCurrency } from "../_helpers/price";
-import { Button } from "./ui/button";
+import { useContext } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, TrashIcon } from "lucide-react";
-import { memo, useContext } from "react";
+import { CartContext, CartProduct } from "../_context/cart";
+import { calculateCartItemTotal, formatCurrency } from "../_helpers/price";
+import { MAX_ITEM_QUANTITY } from "../_lib/schemas";
+import { Button } from "./ui/button";
 
 interface CartItemProps {
   cartProduct: CartProduct;
@@ -16,24 +17,18 @@ const CartItem = ({ cartProduct }: CartItemProps) => {
     removeProductFromCart,
   } = useContext(CartContext);
 
-  const handleDecreaseQuantityClick = () =>
-    decreaseProductQuantity(cartProduct.id);
-
-  const handleIncreaseQuantityClick = () =>
-    increaseProductQuantity(cartProduct.id);
-
-  const handleRemoveClick = () => removeProductFromCart(cartProduct.id);
+  const total = calculateCartItemTotal(cartProduct);
+  const totalWithoutDiscount = Number(cartProduct.price) * cartProduct.quantity;
 
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-4">
-        {/* IMAGEM E INFO */}
-        <div className="relative h-20 w-20">
+        <div className="relative h-20 w-20 shrink-0">
           <Image
             src={cartProduct.imageUrl}
             alt={cartProduct.name}
             fill
-            sizes="100%"
+            sizes="80px"
             className="rounded-lg object-cover"
           />
         </div>
@@ -42,38 +37,34 @@ const CartItem = ({ cartProduct }: CartItemProps) => {
           <h3 className="text-xs">{cartProduct.name}</h3>
 
           <div className="flex items-center gap-1">
-            <h4 className="text-sm font-semibold">
-              {formatCurrency(
-                calculateProductTotalPrice(cartProduct) * cartProduct.quantity,
-              )}
-            </h4>
+            <h4 className="text-sm font-semibold">{formatCurrency(total)}</h4>
             {cartProduct.discountPercentage > 0 && (
               <span className="text-xs text-muted-foreground line-through">
-                {formatCurrency(
-                  Number(cartProduct.price) * cartProduct.quantity,
-                )}
+                {formatCurrency(totalWithoutDiscount)}
               </span>
             )}
           </div>
-
-          {/* QUANTIDADE */}
 
           <div className="flex items-center text-center">
             <Button
               size="icon"
               variant="ghost"
               className="h-7 w-7 border border-solid border-muted-foreground"
+              onClick={() => decreaseProductQuantity(cartProduct.id)}
+              disabled={cartProduct.quantity <= 1}
+              aria-label={`Diminuir quantidade de ${cartProduct.name}`}
             >
-              <ChevronLeftIcon
-                size={16}
-                onClick={handleDecreaseQuantityClick}
-              />
+              <ChevronLeftIcon size={16} />
             </Button>
-            <p className="block w-8 text-xs">{cartProduct.quantity}</p>
+            <p className="block w-8 text-xs" aria-live="polite">
+              {cartProduct.quantity}
+            </p>
             <Button
               size="icon"
               className="h-7 w-7"
-              onClick={handleIncreaseQuantityClick}
+              onClick={() => increaseProductQuantity(cartProduct.id)}
+              disabled={cartProduct.quantity >= MAX_ITEM_QUANTITY}
+              aria-label={`Aumentar quantidade de ${cartProduct.name}`}
             >
               <ChevronRightIcon size={16} />
             </Button>
@@ -81,12 +72,12 @@ const CartItem = ({ cartProduct }: CartItemProps) => {
         </div>
       </div>
 
-      {/* BOTÃO DE DELETAR */}
       <Button
         size="icon"
         variant="ghost"
         className="h-7 w-7 border border-solid border-muted-foreground"
-        onClick={handleRemoveClick}
+        onClick={() => removeProductFromCart(cartProduct.id)}
+        aria-label={`Remover ${cartProduct.name} da sacola`}
       >
         <TrashIcon size={16} />
       </Button>
@@ -94,6 +85,4 @@ const CartItem = ({ cartProduct }: CartItemProps) => {
   );
 };
 
-export default memo(CartItem, (prev, next) => {
-  return prev.cartProduct.quantity === next.cartProduct.quantity;
-});
+export default CartItem;

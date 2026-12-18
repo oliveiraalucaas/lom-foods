@@ -1,6 +1,9 @@
 "use client";
 
-import Cart from "@/app/_components/cart";
+import { useContext, useState } from "react";
+import Image from "next/image";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import CartSheet from "@/app/_components/cart-sheet";
 import DeliveryInfo from "@/app/_components/delivery-info";
 import DiscountBadge from "@/app/_components/discount-badge";
 import ProductList from "@/app/_components/product-list";
@@ -15,38 +18,28 @@ import {
   AlertDialogTitle,
 } from "@/app/_components/ui/alert-dialog";
 import { Button } from "@/app/_components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/app/_components/ui/sheet";
 import { CartContext } from "@/app/_context/cart";
 import {
-  formatCurrency,
+  clampQuantity,
+  hasProductsFromOtherRestaurant,
+} from "@/app/_helpers/cart";
+import {
   calculateProductTotalPrice,
+  formatCurrency,
 } from "@/app/_helpers/price";
-import { Prisma } from "@prisma/client";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import Image from "next/image";
-import { useContext, useState } from "react";
+import { MAX_ITEM_QUANTITY } from "@/app/_lib/schemas";
+import type { ProductWithRestaurant } from "@/app/_types/product";
 
 interface ProductDetailsProps {
-  product: Prisma.ProductGetPayload<{
-    include: {
-      restaurant: true;
-    };
-  }>;
-  complementaryProducts: Prisma.ProductGetPayload<{
-    include: {
-      restaurant: true;
-    };
-  }>[];
+  product: ProductWithRestaurant;
+  complementaryProducts: ProductWithRestaurant[];
+  complementaryTitle: string;
 }
 
 const ProductDetails = ({
   product,
   complementaryProducts,
+  complementaryTitle,
 }: ProductDetailsProps) => {
   const [quantity, setQuantity] = useState(1);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -55,47 +48,30 @@ const ProductDetails = ({
 
   const { addProductToCart, products } = useContext(CartContext);
 
-  const addToCart = ({ emptyCart }: { emptyCart?: boolean }) => {
-    addProductToCart({ product: { ...product, quantity }, emptyCart });
+  const addToCart = () => {
+    addProductToCart({ ...product, quantity });
     setIsCartOpen(true);
   };
 
   const handleAddToCartClick = () => {
-    // VERIFICAR SE HÁ ALGUM PRODUTO DE OUTRO RESTAURANTE NO CARRINHO
-    const hasDifferentRestaurantProduct = products.some(
-      (cartProduct) => cartProduct.restaurantId !== product.restaurantId,
-    );
-
-    // SE HOUVER, ABRIR UM AVISO
-    if (hasDifferentRestaurantProduct) {
+    // Só um restaurante por vez: confirma antes de trocar a sacola.
+    if (hasProductsFromOtherRestaurant(products, product.restaurantId)) {
       return setIsConfirmationDialogOpen(true);
     }
 
-    addToCart({
-      emptyCart: false,
-    });
+    addToCart();
   };
-
-  const handleIncreaseQuantityClick = () =>
-    setQuantity((currentState) => currentState + 1);
-  const handleDecreaseQuantityClick = () =>
-    setQuantity((currentState) => {
-      if (currentState === 1) return 1;
-
-      return currentState - 1;
-    });
 
   return (
     <>
       <div className="relative z-50 mt-[-1.5rem] rounded-tl-3xl rounded-tr-3xl bg-white py-5">
-        {/* RESTAURANTE */}
         <div className="flex items-center gap-[0.375rem] px-5">
           <div className="relative h-6 w-6">
             <Image
               src={product.restaurant.imageUrl}
-              alt={product.restaurant.name}
+              alt=""
               fill
-              sizes="100%"
+              sizes="24px"
               className="rounded-full object-cover"
             />
           </div>
@@ -104,12 +80,9 @@ const ProductDetails = ({
           </span>
         </div>
 
-        {/* NOME DO PRODUTO */}
         <h1 className="mb-2 mt-1 px-5 text-xl font-semibold">{product.name}</h1>
 
-        {/* PREÇO DO PRODUTO E QUANTIDADE */}
         <div className="flex justify-between px-5">
-          {/* PREÇO COM DESCONTO */}
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-semibold">
@@ -120,7 +93,6 @@ const ProductDetails = ({
               )}
             </div>
 
-            {/* PREÇO ORIGINAL */}
             {product.discountPercentage > 0 && (
               <p className="text-sm text-muted-foreground">
                 De: {formatCurrency(Number(product.price))}
@@ -128,18 +100,26 @@ const ProductDetails = ({
             )}
           </div>
 
-          {/* QUANTIDADE */}
           <div className="flex items-center gap-3 text-center">
             <Button
               size="icon"
               variant="ghost"
               className="border border-solid border-muted-foreground"
-              onClick={handleDecreaseQuantityClick}
+              onClick={() => setQuantity((q) => clampQuantity(q - 1))}
+              disabled={quantity <= 1}
+              aria-label="Diminuir quantidade"
             >
               <ChevronLeftIcon />
             </Button>
-            <span className="w-4">{quantity}</span>
-            <Button size="icon" onClick={handleIncreaseQuantityClick}>
+            <span className="w-4" aria-live="polite">
+              {quantity}
+            </span>
+            <Button
+              size="icon"
+              onClick={() => setQuantity((q) => clampQuantity(q + 1))}
+              disabled={quantity >= MAX_ITEM_QUANTITY}
+              aria-label="Aumentar quantidade"
+            >
               <ChevronRightIcon />
             </Button>
           </div>
@@ -154,10 +134,12 @@ const ProductDetails = ({
           <p className="text-sm text-muted-foreground">{product.description}</p>
         </div>
 
-        <div className="mt-6 space-y-3">
-          <h3 className="px-5 font-semibold">Sucos</h3>
-          <ProductList products={complementaryProducts} />
-        </div>
+        {complementaryProducts.length > 0 && (
+          <div className="mt-6 space-y-3">
+            <h3 className="px-5 font-semibold">{complementaryTitle}</h3>
+            <ProductList products={complementaryProducts} />
+          </div>
+        )}
 
         <div className="mt-6 px-5">
           <Button
@@ -169,15 +151,7 @@ const ProductDetails = ({
         </div>
       </div>
 
-      <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
-        <SheetContent className="w-[90vw]">
-          <SheetHeader>
-            <SheetTitle className="text-left">Sacola</SheetTitle>
-          </SheetHeader>
-
-          <Cart setIsOpen={setIsCartOpen} />
-        </SheetContent>
-      </Sheet>
+      <CartSheet open={isCartOpen} onOpenChange={setIsCartOpen} />
 
       <AlertDialog
         open={isConfirmationDialogOpen}
@@ -195,7 +169,7 @@ const ProductDetails = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => addToCart({ emptyCart: true })}>
+            <AlertDialogAction onClick={addToCart}>
               Esvaziar sacola e adicionar
             </AlertDialogAction>
           </AlertDialogFooter>

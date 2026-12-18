@@ -41,5 +41,6 @@ export const consumeRateLimit = async (
     RETURNING "count"
   `;
 
+  if (!row) throw new Error("rate limit: UPSERT não retornou linha");
   return row.count <= limit;
 };

@@ -35,7 +35,7 @@ describe("toggleFavoriteRestaurant", () => {
 
     const favorites = await db.userFavoriteRestaurant.findMany();
     expect(favorites).toHaveLength(1);
-    expect(favorites[0].userId).toBe(f.alice.id);
+    expect(favorites[0]?.userId).toBe(f.alice.id);
 
     const second = await toggleFavoriteRestaurant(f.restaurantA.id);
     expect(second).toEqual({ success: true, data: { isFavorite: false } });

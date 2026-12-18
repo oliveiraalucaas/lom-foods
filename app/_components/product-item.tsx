@@ -1,22 +1,14 @@
 "use client";
 
-import { Prisma } from "@prisma/client";
+import type { ProductWithRestaurantName } from "../_types/product";
 import Image from "next/image";
 import { calculateProductTotalPrice, formatCurrency } from "../_helpers/price";
-import { ArrowDownIcon } from "lucide-react";
+import DiscountBadge from "./discount-badge";
 import Link from "next/link";
 import { cn } from "../_lib/utils";
 
 interface ProductItemProps {
-  product: Prisma.ProductGetPayload<{
-    include: {
-      restaurant: {
-        select: {
-          name: true;
-        };
-      };
-    };
-  }>;
+  product: ProductWithRestaurantName;
   className?: string;
 }
 
@@ -32,16 +24,13 @@ const ProductItem = ({ product, className }: ProductItemProps) => {
             src={product.imageUrl}
             alt={product.name}
             fill
-            sizes="100%"
+            sizes="(max-width: 768px) 50vw, 150px"
             className="rounded-lg object-cover shadow-md"
           />
 
-          {product.discountPercentage && (
-            <div className="absolute left-2 top-2 flex items-center gap-[2px] rounded-full bg-primary px-2 py-[2px] text-white">
-              <ArrowDownIcon size={12} />
-              <span className="text-xs font-semibold">
-                {product.discountPercentage}%
-              </span>
+          {product.discountPercentage > 0 && (
+            <div className="absolute left-2 top-2">
+              <DiscountBadge product={product} />
             </div>
           )}
         </div>

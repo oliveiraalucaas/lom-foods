@@ -8,7 +8,7 @@ import { createOrder } from "@/app/_actions/order";
 import { toggleFavoriteRestaurant } from "@/app/_actions/restaurant";
 import { consumeRateLimit, RATE_LIMITS } from "@/app/_lib/rate-limit";
 import { getClientIp } from "@/app/_lib/request";
-import { searchForRestaurants } from "@/app/restaurants/_actions/search";
+import { searchRestaurants } from "@/app/_data/restaurants";
 import { createFixtures, db, Fixtures, resetDatabase } from "../helpers/db";
 import { loginAs } from "../helpers/mocks";
 
@@ -89,13 +89,16 @@ describe("limites aplicados nas actions", () => {
     });
   });
 
-  it(`searchForRestaurants: bloqueia após ${RATE_LIMITS.search.limit} por minuto por IP`, async () => {
+  it(`searchRestaurants: bloqueia após ${RATE_LIMITS.search.limit} por minuto por IP`, async () => {
     for (let i = 0; i < RATE_LIMITS.search.limit; i++) {
-      await searchForRestaurants("restaurante");
+      expect((await searchRestaurants("restaurante")).status).toBe("ok");
     }
-    expect(await searchForRestaurants("restaurante")).toEqual([]);
+    expect(await searchRestaurants("restaurante")).toEqual({
+      status: "rate_limited",
+    });
 
     vi.mocked(getClientIp).mockResolvedValue("198.51.100.7");
-    expect(await searchForRestaurants("restaurante")).toHaveLength(2);
+    const other = await searchRestaurants("restaurante");
+    expect(other.status === "ok" && other.restaurants).toHaveLength(2);
   });
 });

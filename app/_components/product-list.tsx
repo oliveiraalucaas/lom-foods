@@ -1,16 +1,8 @@
-import { Prisma } from "@prisma/client";
+import type { ProductWithRestaurantName } from "../_types/product";
 import ProductItem from "./product-item";
 
 interface ProductListProps {
-  products: Prisma.ProductGetPayload<{
-    include: {
-      restaurant: {
-        select: {
-          name: true;
-        };
-      };
-    };
-  }>[];
+  products: ProductWithRestaurantName[];
 }
 
 const ProductList = ({ products }: ProductListProps) => {

@@ -1,36 +1,33 @@
 "use client";
 
-import { Prisma } from "@prisma/client";
-import { ReactNode, createContext, useState } from "react";
+import {
+  ReactNode,
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
+import {
+  CART_STORAGE_KEY,
+  cartReducer,
+  parseStoredCart,
+} from "../_helpers/cart";
 import { calculateOrderTotals, centsToNumber } from "../_helpers/pricing";
+import type { CartProduct } from "../_types/product";
 
-export interface CartProduct extends Prisma.ProductGetPayload<{
-  include: {
-    restaurant: {
-      select: {
-        id: true;
-        deliveryFee: true;
-        deliveryTimeMinutes: true;
-      };
-    };
-  };
-}> {
-  quantity: number;
-}
+export type { CartProduct };
 
 interface ICartContext {
   products: CartProduct[];
   subtotalPrice: number;
   totalPrice: number;
   totalDiscounts: number;
+  deliveryFee: number;
   totalQuantity: number;
-  addProductToCart: ({
-    product,
-    emptyCart,
-  }: {
-    product: CartProduct;
-    emptyCart?: boolean;
-  }) => void;
+  /** Adiciona; se for de outro restaurante, substitui a sacola. */
+  addProductToCart: (product: CartProduct) => void;
   decreaseProductQuantity: (productId: string) => void;
   increaseProductQuantity: (productId: string) => void;
   removeProductFromCart: (productId: string) => void;
@@ -38,140 +35,102 @@ interface ICartContext {
   replaceCart: (products: CartProduct[]) => void;
 }
 
+const noop = () => {};
+
 export const CartContext = createContext<ICartContext>({
   products: [],
   subtotalPrice: 0,
   totalPrice: 0,
   totalDiscounts: 0,
+  deliveryFee: 0,
   totalQuantity: 0,
-  addProductToCart: () => {},
-  decreaseProductQuantity: () => {},
-  increaseProductQuantity: () => {},
-  removeProductFromCart: () => {},
-  clearCart: () => {},
-  replaceCart: () => {},
+  addProductToCart: noop,
+  decreaseProductQuantity: noop,
+  increaseProductQuantity: noop,
+  removeProductFromCart: noop,
+  clearCart: noop,
+  replaceCart: noop,
 });
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [products, setProducts] = useState<CartProduct[]>([]);
+  const [products, dispatch] = useReducer(cartReducer, []);
+  const hasLoaded = useRef(false);
 
-  // Mesma regra de cálculo usada pelo servidor ao criar o pedido.
-  const totals = calculateOrderTotals(
+  // Carrega a sacola salva depois de montar (evita diferença com o HTML do servidor).
+  useEffect(() => {
+    const stored = parseStoredCart(
+      window.localStorage.getItem(CART_STORAGE_KEY),
+    );
+    if (stored.length > 0) dispatch({ type: "replace", products: stored });
+    hasLoaded.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoaded.current) return;
+    try {
+      if (products.length === 0) {
+        window.localStorage.removeItem(CART_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(products));
+      }
+    } catch {
+      // Armazenamento indisponível (modo privado, cota): a sacola segue em memória.
+    }
+  }, [products]);
+
+  const addProductToCart = useCallback(
+    (product: CartProduct) => dispatch({ type: "add", product }),
+    [],
+  );
+  const increaseProductQuantity = useCallback(
+    (productId: string) => dispatch({ type: "increase", productId }),
+    [],
+  );
+  const decreaseProductQuantity = useCallback(
+    (productId: string) => dispatch({ type: "decrease", productId }),
+    [],
+  );
+  const removeProductFromCart = useCallback(
+    (productId: string) => dispatch({ type: "remove", productId }),
+    [],
+  );
+  const clearCart = useCallback(() => dispatch({ type: "clear" }), []);
+  const replaceCart = useCallback(
+    (newProducts: CartProduct[]) =>
+      dispatch({ type: "replace", products: newProducts }),
+    [],
+  );
+
+  const value = useMemo<ICartContext>(() => {
+    // Mesma regra de cálculo usada pelo servidor ao criar o pedido.
+    const totals = calculateOrderTotals(
+      products,
+      products[0]?.restaurant.deliveryFee ?? 0,
+    );
+
+    return {
+      products,
+      subtotalPrice: centsToNumber(totals.subtotalCents),
+      totalPrice: centsToNumber(totals.totalCents),
+      totalDiscounts: centsToNumber(totals.totalDiscountsCents),
+      deliveryFee: centsToNumber(totals.deliveryFeeCents),
+      totalQuantity: products.reduce((acc, item) => acc + item.quantity, 0),
+      addProductToCart,
+      increaseProductQuantity,
+      decreaseProductQuantity,
+      removeProductFromCart,
+      clearCart,
+      replaceCart,
+    };
+  }, [
     products,
-    products[0]?.restaurant.deliveryFee ?? 0,
-  );
-  const subtotalPrice = centsToNumber(totals.subtotalCents);
-  const totalPrice = centsToNumber(totals.totalCents);
-  const totalDiscounts = centsToNumber(totals.totalDiscountsCents);
+    addProductToCart,
+    increaseProductQuantity,
+    decreaseProductQuantity,
+    removeProductFromCart,
+    clearCart,
+    replaceCart,
+  ]);
 
-  const totalQuantity = products.reduce((acc, product) => {
-    return acc + product.quantity;
-  }, 0);
-
-  const replaceCart: ICartContext["replaceCart"] = (newProducts) => {
-    setProducts(newProducts);
-  };
-
-  const clearCart = () => {
-    return setProducts([]);
-  };
-
-  const decreaseProductQuantity: ICartContext["decreaseProductQuantity"] = (
-    productId: string,
-  ) => {
-    return setProducts((prev) =>
-      prev.map((cartProduct) => {
-        if (cartProduct.id === productId) {
-          if (cartProduct.quantity === 1) {
-            return cartProduct;
-          }
-
-          return {
-            ...cartProduct,
-            quantity: cartProduct.quantity - 1,
-          };
-        }
-
-        return cartProduct;
-      }),
-    );
-  };
-
-  const increaseProductQuantity: ICartContext["increaseProductQuantity"] = (
-    productId: string,
-  ) => {
-    return setProducts((prev) =>
-      prev.map((cartProduct) => {
-        if (cartProduct.id === productId) {
-          return {
-            ...cartProduct,
-            quantity: cartProduct.quantity + 1,
-          };
-        }
-
-        return cartProduct;
-      }),
-    );
-  };
-
-  const removeProductFromCart: ICartContext["removeProductFromCart"] = (
-    productId: string,
-  ) => {
-    return setProducts((prev) =>
-      prev.filter((product) => product.id !== productId),
-    );
-  };
-
-  const addProductToCart: ICartContext["addProductToCart"] = ({
-    product,
-    emptyCart,
-  }) => {
-    if (emptyCart) {
-      setProducts([]);
-    }
-
-    // VERIFICAR SE O PRODUTO JÁ ESTÁ NO CARRINHO
-    const isProductAlreadyOnCart = products.some(
-      (cartProduct) => cartProduct.id === product.id,
-    );
-
-    // SE ELE ESTIVER, AUMENTAR A SUA QUANTIDADE
-    if (isProductAlreadyOnCart) {
-      return setProducts((prev) =>
-        prev.map((cartProduct) => {
-          if (cartProduct.id === product.id) {
-            return {
-              ...cartProduct,
-              quantity: cartProduct.quantity + product.quantity,
-            };
-          }
-
-          return cartProduct;
-        }),
-      );
-    }
-
-    // SE NÃO, ADICIONÁ-LO COM A QUANTIDADE RECEBIDA
-    setProducts((prev) => [...prev, product]);
-  };
-
-  return (
-    <CartContext.Provider
-      value={{
-        products,
-        subtotalPrice,
-        totalPrice,
-        totalDiscounts,
-        totalQuantity,
-        clearCart,
-        replaceCart,
-        addProductToCart,
-        decreaseProductQuantity,
-        increaseProductQuantity,
-        removeProductFromCart,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };

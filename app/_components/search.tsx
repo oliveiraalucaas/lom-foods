@@ -5,6 +5,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { FormEventHandler, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MAX_SEARCH_LENGTH } from "../_lib/schemas";
 
 const Search = () => {
   const router = useRouter();
@@ -17,11 +18,12 @@ const Search = () => {
   const handleSearchSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
 
-    if (!search) {
+    const term = search.trim();
+    if (!term) {
       return;
     }
 
-    router.push(`/restaurants?search=${search}`);
+    router.push(`/restaurants?search=${encodeURIComponent(term)}`);
   };
 
   return (
@@ -31,8 +33,11 @@ const Search = () => {
         className="border-none"
         onChange={handleChange}
         value={search}
+        maxLength={MAX_SEARCH_LENGTH}
+        aria-label="Buscar restaurantes"
+        type="search"
       />
-      <Button size="icon" type="submit">
+      <Button size="icon" type="submit" aria-label="Buscar">
         <SearchIcon size={20} />
       </Button>
     </form>

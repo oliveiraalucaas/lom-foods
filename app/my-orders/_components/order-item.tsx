@@ -7,6 +7,7 @@ import { Separator } from "@/app/_components/ui/separator";
 import { CartContext } from "@/app/_context/cart";
 import { buildCartFromOrder, OrderWithProducts } from "@/app/_helpers/cart";
 import { formatCurrency } from "@/app/_helpers/price";
+import { cn } from "@/app/_lib/utils";
 import { OrderStatus } from "@prisma/client";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
@@ -17,20 +18,20 @@ interface OrderItemProps {
   order: OrderWithProducts;
 }
 
-const getOrderStatusLabel = (status: OrderStatus) => {
-  switch (status) {
-    case "CANCELED":
-      return "Cancelado";
-    case "COMPLETED":
-      return "Finalizado";
-    case "CONFIRMED":
-      return "Confirmado";
-    case "DELIVERING":
-      return "Em Transporte";
-    case "PREPARING":
-      return "Preparando";
-  }
-};
+const ORDER_STATUS: Record<OrderStatus, { label: string; className: string }> =
+  {
+    CONFIRMED: { label: "Confirmado", className: "bg-green-500 text-white" },
+    PREPARING: { label: "Preparando", className: "bg-amber-500 text-white" },
+    DELIVERING: { label: "Em transporte", className: "bg-blue-500 text-white" },
+    COMPLETED: {
+      label: "Finalizado",
+      className: "bg-[#EEEEEE] text-muted-foreground",
+    },
+    CANCELED: {
+      label: "Cancelado",
+      className: "bg-red-100 text-red-700",
+    },
+  };
 
 const OrderItem = ({ order }: OrderItemProps) => {
   const { replaceCart } = useContext(CartContext);
@@ -46,10 +47,13 @@ const OrderItem = ({ order }: OrderItemProps) => {
     <Card>
       <CardContent className="p-5">
         <div
-          className={`w-fit rounded-full bg-[#EEEEEE] px-2 py-1 text-muted-foreground ${order.status !== "COMPLETED" && "bg-green-500 text-white"}`}
+          className={cn(
+            "w-fit rounded-full px-2 py-1",
+            ORDER_STATUS[order.status].className,
+          )}
         >
           <span className="block text-xs font-semibold">
-            {getOrderStatusLabel(order.status)}
+            {ORDER_STATUS[order.status].label}
           </span>
         </div>
 
@@ -70,7 +74,10 @@ const OrderItem = ({ order }: OrderItemProps) => {
             className="h-5 w-5 text-black"
             asChild
           >
-            <Link href={`/restaurants/${order.restaurantId}`}>
+            <Link
+              href={`/restaurants/${order.restaurantId}`}
+              aria-label={`Ver ${order.restaurant.name}`}
+            >
               <ChevronRightIcon />
             </Link>
           </Button>
