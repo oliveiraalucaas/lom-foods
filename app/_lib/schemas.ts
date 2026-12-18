@@ -33,3 +33,33 @@ export const createOrderSchema = z
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
 export const searchSchema = z.string().trim().min(1).max(MAX_SEARCH_LENGTH);
+
+export const MAX_REVIEW_COMMENT_LENGTH = 280;
+
+export const updateOrderStatusSchema = z
+  .object({
+    orderId: idSchema,
+    status: z.enum([
+      "CONFIRMED",
+      "PREPARING",
+      "DELIVERING",
+      "COMPLETED",
+      "CANCELED",
+    ]),
+  })
+  .strict();
+
+export const createReviewSchema = z
+  .object({
+    orderId: idSchema,
+    rating: z.int().min(1).max(5),
+    comment: z
+      .string()
+      .trim()
+      .max(MAX_REVIEW_COMMENT_LENGTH)
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+  })
+  .strict();
+
+export const demoAccountSchema = z.enum(["customer", "owner"]);

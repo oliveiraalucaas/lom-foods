@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@prisma/client";
 import { db } from "@/app/_lib/prisma";
 
 export { db };
@@ -93,3 +94,31 @@ export const createFixtures = async () => {
 };
 
 export type Fixtures = Awaited<ReturnType<typeof createFixtures>>;
+
+/** Pedido mínimo direto no banco, para testar regras sobre pedidos existentes. */
+export const createOrderFor = (data: {
+  userId: string;
+  restaurantId: string;
+  productId: string;
+  status?: OrderStatus;
+}) =>
+  db.order.create({
+    data: {
+      userId: data.userId,
+      restaurantId: data.restaurantId,
+      status: data.status ?? "CONFIRMED",
+      deliveryFee: "5.00",
+      deliveryTimeMinutes: 30,
+      subtotalPrice: "30.00",
+      totalDiscounts: "3.00",
+      totalPrice: "32.00",
+      products: {
+        create: {
+          productId: data.productId,
+          quantity: 1,
+          unitPrice: "30.00",
+          discountPercentage: 10,
+        },
+      },
+    },
+  });

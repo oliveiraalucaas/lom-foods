@@ -4,7 +4,13 @@ export type ActionError =
   | "INVALID_INPUT"
   | "RESTAURANT_NOT_FOUND"
   | "PRODUCT_NOT_FOUND"
-  | "PRODUCT_FROM_OTHER_RESTAURANT";
+  | "PRODUCT_FROM_OTHER_RESTAURANT"
+  | "ORDER_NOT_FOUND"
+  | "INVALID_STATUS_TRANSITION"
+  | "ORDER_STATUS_CHANGED"
+  | "ORDER_NOT_COMPLETED"
+  | "ALREADY_REVIEWED"
+  | "DEMO_DISABLED";
 
 export type ActionResult<T> =
   { success: true; data: T } | { success: false; error: ActionError };
@@ -24,4 +30,11 @@ export const actionErrorMessages: Record<ActionError, string> = {
   PRODUCT_NOT_FOUND: "Um dos produtos não está mais disponível.",
   PRODUCT_FROM_OTHER_RESTAURANT:
     "Todos os produtos precisam ser do mesmo restaurante.",
+  ORDER_NOT_FOUND: "Pedido não encontrado.",
+  INVALID_STATUS_TRANSITION: "Esse pedido não pode ir para esse status.",
+  ORDER_STATUS_CHANGED:
+    "O pedido mudou enquanto você agia. Atualize a página e tente de novo.",
+  ORDER_NOT_COMPLETED: "Só é possível avaliar pedidos entregues.",
+  ALREADY_REVIEWED: "Você já avaliou esse pedido.",
+  DEMO_DISABLED: "O login de demonstração está desativado.",
 };
