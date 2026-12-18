@@ -9,6 +9,9 @@ import PromoBanner from "./_components/promo-banner";
 import RestaurantList from "./_components/restaurant-list";
 import Link from "next/link";
 
+// Os dados vêm do banco a cada requisição (não congelar no build).
+export const dynamic = "force-dynamic";
+
 const fetch = async () => {
   const getProducts = db.product.findMany({
     where: {
