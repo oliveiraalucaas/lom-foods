@@ -1,22 +1,20 @@
-/* eslint-disable no-unused-vars */
 "use client";
 
 import { Prisma } from "@prisma/client";
 import { ReactNode, createContext, useState } from "react";
 import { calculateProductTotalPrice } from "../_helpers/price";
 
-export interface CartProduct
-  extends Prisma.ProductGetPayload<{
-    include: {
-      restaurant: {
-        select: {
-          id: true;
-          deliveryFee: true;
-          deliveryTimeMinutes: true;
-        };
+export interface CartProduct extends Prisma.ProductGetPayload<{
+  include: {
+    restaurant: {
+      select: {
+        id: true;
+        deliveryFee: true;
+        deliveryTimeMinutes: true;
       };
     };
-  }> {
+  };
+}> {
   quantity: number;
 }
 

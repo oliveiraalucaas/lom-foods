@@ -4,12 +4,11 @@ import { db } from "@/app/_lib/prisma";
 import { notFound } from "next/navigation";
 
 interface CategoriesPageProps {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
-const CategoriesPage = async ({ params: { id } }: CategoriesPageProps) => {
+const CategoriesPage = async ({ params }: CategoriesPageProps) => {
+  const { id } = await params;
   const category = await db.category.findUnique({
     where: {
       id,

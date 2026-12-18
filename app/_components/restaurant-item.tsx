@@ -36,7 +36,7 @@ const RestaurantItem = ({
           ? "Restaurante removido dos favoritos."
           : "Restaurante favoritado.",
       );
-    } catch (error) {
+    } catch {
       toast.error("Erro ao favoritar restaurante.");
     }
   };

@@ -34,7 +34,7 @@ const useToggleFavoriteRestaurant = ({
           },
         },
       );
-    } catch (error) {
+    } catch {
       toast.error("Erro ao favoritar restaurante.");
     }
   };
