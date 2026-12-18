@@ -19,7 +19,7 @@ App de delivery de comida: navegue por restaurantes e categorias, monte sua saco
 
 ### Pré-requisitos
 
-- Node.js 24 LTS (mínimo 22.12). Com nvm: `nvm install && nvm use`, que lê o `.nvmrc`
+- Node.js 24 LTS. Com nvm: `nvm install && nvm use`, que lê o `.nvmrc`
 - npm 11 (vem com o Node 24)
 - Docker (com Docker Compose)
 
@@ -112,6 +112,20 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda em 
 
 1. **Qualidade:** `npm audit` (falha em vulnerabilidade alta ou crítica), Prettier, ESLint, TypeScript, checagem de que `schema.prisma` e as migrations estão em sincronia, testes unitários e de integração e build.
 2. **E2E:** build de produção e Playwright. Se falhar, o relatório fica como artefato.
+
+## Deploy
+
+Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e banco Postgres no Neon (Free, região São Paulo), via integração do Marketplace da Vercel.
+
+- Cada push na `main` faz deploy de produção. Cada PR ganha um deploy de preview.
+- **Previews nunca usam o banco de produção.** A integração do Neon cria um branch de banco para cada preview, a partir do de produção.
+- O build da Vercel ([scripts/vercel-build.mjs](scripts/vercel-build.mjs)) roda `prisma migrate deploy` e o seed, que não duplica nada, pela conexão direta do Neon (`DATABASE_URL_UNPOOLED`). Depois gera o build do Next. Em execução, o app usa a conexão com pool (`DATABASE_URL`).
+- Variáveis na Vercel:
+  - `DATABASE_URL*`: criadas pela integração do Neon.
+  - `NEXTAUTH_SECRET`: diferente em produção e em preview.
+  - `NEXTAUTH_URL`: só em produção. Nas previews, o NextAuth usa a URL do deploy.
+  - `DEMO_LOGIN_ENABLED=true`
+  - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (opcionais).
 
 ## Segurança e regras de negócio
 
