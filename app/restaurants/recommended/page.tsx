@@ -1,19 +1,13 @@
 import Header from "@/app/_components/header";
 import RestaurantItem from "@/app/_components/restaurant-item";
-import { authOptions } from "@/app/_lib/auth";
+import { getUserFavoriteRestaurants } from "@/app/_data/favorites";
 import { db } from "@/app/_lib/prisma";
-import { getServerSession } from "next-auth";
+import { getSessionUserId } from "@/app/_lib/session";
 
 const RecommendedRestaurants = async () => {
-  const session = await getServerSession(authOptions);
-  const userFavoriteRestaurants = await db.userFavoriteRestaurant.findMany({
-    where: {
-      userId: session?.user.id,
-    },
-    include: {
-      restaurant: true,
-    },
-  });
+  const userFavoriteRestaurants = await getUserFavoriteRestaurants(
+    await getSessionUserId(),
+  );
   const restaurants = await db.restaurant.findMany({});
 
   return (

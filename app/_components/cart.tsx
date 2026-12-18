@@ -6,7 +6,7 @@ import { formatCurrency } from "../_helpers/price";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { createOrder } from "../_actions/order";
-import { OrderStatus } from "@prisma/client";
+import { actionErrorMessages } from "../_actions/result";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import {
@@ -38,35 +38,24 @@ const Cart = ({ setIsOpen }: CartProps) => {
     useContext(CartContext);
 
   const handleFinishOrderClick = async () => {
-    if (!data?.user) return;
-
-    const restaurant = products[0].restaurant;
+    if (!data?.user || products.length === 0) return;
 
     try {
       setIsSubmitLoading(true);
 
-      await createOrder({
-        subtotalPrice,
-        totalDiscounts,
-        totalPrice,
-        deliveryFee: restaurant.deliveryFee,
-        deliveryTimeMinutes: restaurant.deliveryTimeMinutes,
-        restaurant: {
-          connect: { id: restaurant.id },
-        },
-        status: OrderStatus.CONFIRMED,
-        user: {
-          connect: { id: data.user.id },
-        },
-        products: {
-          createMany: {
-            data: products.map((product) => ({
-              productId: product.id,
-              quantity: product.quantity,
-            })),
-          },
-        },
+      // Só ids e quantidades: preços e totais são calculados no servidor.
+      const result = await createOrder({
+        restaurantId: products[0].restaurantId,
+        items: products.map((product) => ({
+          productId: product.id,
+          quantity: product.quantity,
+        })),
       });
+
+      if (!result.success) {
+        toast.error(actionErrorMessages[result.error]);
+        return;
+      }
 
       clearCart();
       setIsOpen(false);
@@ -78,8 +67,8 @@ const Cart = ({ setIsOpen }: CartProps) => {
           onClick: () => router.push("/my-orders"),
         },
       });
-    } catch (error) {
-      console.error(error);
+    } catch {
+      toast.error("Não foi possível finalizar o pedido. Tente novamente.");
     } finally {
       setIsSubmitLoading(false);
     }

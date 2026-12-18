@@ -8,6 +8,7 @@ import { Button } from "./ui/button";
 import Link from "next/link";
 import { cn } from "../_lib/utils";
 import { toggleFavoriteRestaurant } from "../_actions/restaurant";
+import { actionErrorMessages } from "../_actions/result";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 
@@ -29,12 +30,17 @@ const RestaurantItem = ({
 
   const handleFavoriteClick = async () => {
     if (!data?.user.id) return;
+
     try {
-      await toggleFavoriteRestaurant(data?.user.id, restaurant.id);
+      const result = await toggleFavoriteRestaurant(restaurant.id);
+      if (!result.success) {
+        toast.error(actionErrorMessages[result.error]);
+        return;
+      }
       toast.success(
-        isFavorite
-          ? "Restaurante removido dos favoritos."
-          : "Restaurante favoritado.",
+        result.data.isFavorite
+          ? "Restaurante favoritado."
+          : "Restaurante removido dos favoritos.",
       );
     } catch {
       toast.error("Erro ao favoritar restaurante.");

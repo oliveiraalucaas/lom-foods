@@ -6,8 +6,8 @@ import { StarIcon } from "lucide-react";
 import DeliveryInfo from "@/app/_components/delivery-info";
 import ProductList from "@/app/_components/product-list";
 import CartBanner from "./_components/cart-banner";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/_lib/auth";
+import { getUserFavoriteRestaurants } from "@/app/_data/favorites";
+import { getSessionUserId } from "@/app/_lib/session";
 
 interface RestaurantPageProps {
   params: Promise<{ id: string }>;
@@ -55,13 +55,9 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
   if (!restaurant) {
     return notFound();
   }
-  const session = await getServerSession(authOptions);
-
-  const userFavoriteRestaurants = await db.userFavoriteRestaurant.findMany({
-    where: {
-      userId: session?.user.id,
-    },
-  });
+  const userFavoriteRestaurants = await getUserFavoriteRestaurants(
+    await getSessionUserId(),
+  );
 
   return (
     <div>

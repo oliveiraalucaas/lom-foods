@@ -2,7 +2,7 @@
 
 import { Prisma } from "@prisma/client";
 import { ReactNode, createContext, useState } from "react";
-import { calculateProductTotalPrice } from "../_helpers/price";
+import { calculateOrderTotals, centsToNumber } from "../_helpers/pricing";
 
 export interface CartProduct extends Prisma.ProductGetPayload<{
   include: {
@@ -53,21 +53,18 @@ export const CartContext = createContext<ICartContext>({
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<CartProduct[]>([]);
 
-  const subtotalPrice = products.reduce((acc, product) => {
-    return acc + Number(product.price) * product.quantity;
-  }, 0);
-
-  const totalPrice =
-    products.reduce((acc, product) => {
-      return acc + calculateProductTotalPrice(product) * product.quantity;
-    }, 0) + Number(products?.[0]?.restaurant?.deliveryFee);
+  // Mesma regra de cálculo usada pelo servidor ao criar o pedido.
+  const totals = calculateOrderTotals(
+    products,
+    products[0]?.restaurant.deliveryFee ?? 0,
+  );
+  const subtotalPrice = centsToNumber(totals.subtotalCents);
+  const totalPrice = centsToNumber(totals.totalCents);
+  const totalDiscounts = centsToNumber(totals.totalDiscountsCents);
 
   const totalQuantity = products.reduce((acc, product) => {
     return acc + product.quantity;
   }, 0);
-
-  const totalDiscounts =
-    subtotalPrice - totalPrice + Number(products?.[0]?.restaurant?.deliveryFee);
 
   const clearCart = () => {
     return setProducts([]);

@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { toggleFavoriteRestaurant } from "../_actions/restaurant";
+import { actionErrorMessages } from "../_actions/result";
 import { UserFavoriteRestaurant } from "@prisma/client";
 import { useRouter } from "next/navigation";
 
@@ -7,26 +8,31 @@ interface UseToggleFavoriteRestaurantProps {
   userId?: string;
   userFavoriteRestaurants?: UserFavoriteRestaurant[];
   restaurantId: string;
-  restaurantIsFavorited?: boolean;
 }
 
 const useToggleFavoriteRestaurant = ({
   userId,
   restaurantId,
-  restaurantIsFavorited,
 }: UseToggleFavoriteRestaurantProps) => {
   const router = useRouter();
 
   const handleFavoriteClick = async () => {
-    if (!userId) return;
+    if (!userId) {
+      toast.error(actionErrorMessages.UNAUTHENTICATED);
+      return;
+    }
 
     try {
-      await toggleFavoriteRestaurant(userId, restaurantId);
+      const result = await toggleFavoriteRestaurant(restaurantId);
+      if (!result.success) {
+        toast.error(actionErrorMessages[result.error]);
+        return;
+      }
 
       toast(
-        restaurantIsFavorited
-          ? "Restaurante removido dos favoritos."
-          : "Restaurante favoritado.",
+        result.data.isFavorite
+          ? "Restaurante favoritado."
+          : "Restaurante removido dos favoritos.",
         {
           action: {
             label: "Ver Favoritos",
