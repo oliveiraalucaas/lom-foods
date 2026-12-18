@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Postgres descartável do próprio job: não é segredo nem banco real.
+  DATABASE_URL: postgresql://lomfoods:ci-only@localhost:5432/lomfoods?schema=public
+
+jobs:
+  quality:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lomfoods
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: lomfoods
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lomfoods"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Auditoria de dependências
+        run: npm audit --audit-level=high
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Schema e migrations em sincronia
+        run: |
+          psql "postgresql://lomfoods:ci-only@localhost:5432/lomfoods" \
+            -c "CREATE DATABASE lomfoods_shadow"
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "postgresql://lomfoods:ci-only@localhost:5432/lomfoods_shadow" \
+            --exit-code
+      - name: Testes unitários e de integração
+        run: npm test
+      - run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lomfoods
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: lomfoods
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lomfoods"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Testes E2E
+        run: npm run test:e2e
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
