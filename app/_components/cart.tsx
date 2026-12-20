@@ -122,7 +122,7 @@ const Cart = ({ setIsOpen }: CartProps) => {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Entrega</span>
                 {deliveryFee === 0 ? (
-                  <span className="uppercase text-primary">Grátis</span>
+                  <span className="text-primary uppercase">Grátis</span>
                 ) : (
                   <span>{formatCurrency(deliveryFee)}</span>
                 )}

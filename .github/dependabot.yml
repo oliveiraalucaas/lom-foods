@@ -18,16 +18,12 @@ updates:
       # Majors com migração planejada à mão (mudanças grandes de API/config):
       # ESLint 10 (eslint-plugin-react/import/jsx-a11y do eslint-config-next
       # aceitam até o 9), TypeScript 7 (typescript-eslint aceita < 6.1),
-      # Prisma 7, Tailwind 4 e tailwind-merge 3 (acompanha o Tailwind 4).
+      # Prisma 7.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
       - dependency-name: prisma
         update-types: [version-update:semver-major]
       - dependency-name: "@prisma/client"
-        update-types: [version-update:semver-major]
-      - dependency-name: tailwindcss
-        update-types: [version-update:semver-major]
-      - dependency-name: tailwind-merge
         update-types: [version-update:semver-major]
       - dependency-name: typescript
         update-types: [version-update:semver-major]

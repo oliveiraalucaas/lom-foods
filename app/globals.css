@@ -1,51 +1,136 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: 0 0% 96%;
-  --foreground: 0 0% 20%;
-  --card: 356 50% 100%;
-  --card-foreground: 356 5% 15%;
-  --popover: 356 100% 100%;
-  --popover-foreground: 356 100% 10%;
-  --primary: 356 83% 51.6%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 356 30% 90%;
-  --secondary-foreground: 0 0% 0%;
-  --muted: 318 30% 95%;
-  --muted-foreground: 225 8% 53%;
-  --accent: 318 30% 90%;
-  --accent-foreground: 356 5% 15%;
-  --destructive: 0 100% 50%;
-  --destructive-foreground: 356 5% 100%;
-  --border: 356 30% 82%;
-  --input: 356 30% 50%;
-  --ring: 356 83% 51.6%;
-  --radius: 0.75rem;
+@custom-variant dark (&:is(.dark *));
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
 }
 
-.dark {
-  --background: 356 50% 10%;
-  --foreground: 356 5% 100%;
-  --card: 356 50% 10%;
-  --card-foreground: 356 5% 100%;
-  --popover: 356 50% 5%;
-  --popover-foreground: 356 5% 100%;
-  --primary: 356 83% 51.6%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 356 30% 20%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 318 30% 25%;
-  --muted-foreground: 225 8% 53%;
-  --accent: 318 30% 25%;
-  --accent-foreground: 356 5% 95%;
-  --destructive: 0 100% 50%;
-  --destructive-foreground: 356 5% 100%;
-  --border: 356 30% 50%;
-  --input: 356 30% 50%;
-  --ring: 356 83% 51.6%;
-  --radius: 0.75rem;
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 96%;
+    --foreground: 0 0% 20%;
+    --card: 356 50% 100%;
+    --card-foreground: 356 5% 15%;
+    --popover: 356 100% 100%;
+    --popover-foreground: 356 100% 10%;
+    --primary: 356 83% 51.6%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 356 30% 90%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 318 30% 95%;
+    --muted-foreground: 225 8% 53%;
+    --accent: 318 30% 90%;
+    --accent-foreground: 356 5% 15%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 356 5% 100%;
+    --border: 356 30% 82%;
+    --input: 356 30% 50%;
+    --ring: 356 83% 51.6%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 356 50% 10%;
+    --foreground: 356 5% 100%;
+    --card: 356 50% 10%;
+    --card-foreground: 356 5% 100%;
+    --popover: 356 50% 5%;
+    --popover-foreground: 356 5% 100%;
+    --primary: 356 83% 51.6%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 356 30% 20%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 318 30% 25%;
+    --muted-foreground: 225 8% 53%;
+    --accent: 318 30% 25%;
+    --accent-foreground: 356 5% 95%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 356 5% 100%;
+    --border: 356 30% 50%;
+    --input: 356 30% 50%;
+    --ring: 356 83% 51.6%;
+    --radius: 0.75rem;
+  }
 }
 
 @layer base {
@@ -55,5 +140,13 @@
 
   body {
     @apply text-foreground antialiased;
+  }
+}
+
+/* No Tailwind 4, botões usam o cursor padrão; mantém a mãozinha da v3. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }

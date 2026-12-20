@@ -29,7 +29,7 @@ const ProductItem = ({ product, className }: ProductItemProps) => {
           />
 
           {product.discountPercentage > 0 && (
-            <div className="absolute left-2 top-2">
+            <div className="absolute top-2 left-2">
               <DiscountBadge product={product} />
             </div>
           )}
