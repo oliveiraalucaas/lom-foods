@@ -48,3 +48,21 @@ export const withCredentials = (url, user, password) => {
   parsed.password = password;
   return parsed.toString();
 };
+
+export const DEFAULT_APP_ROLE = "lom_app";
+
+/**
+ * URL do app com o papel de permissões mínimas: a DATABASE_URL (com pool),
+ * trocando usuário e senha por DATABASE_APP_ROLE / DATABASE_APP_PASSWORD.
+ * Sem DATABASE_APP_PASSWORD, devolve undefined e o app usa a DATABASE_URL.
+ */
+export const appDatabaseUrl = (env) => {
+  const password = env.DATABASE_APP_PASSWORD;
+  if (!password) return undefined;
+  if (!env.DATABASE_URL) throw new Error("DATABASE_URL não definida");
+  if (!PASSWORD.test(password))
+    throw new Error("DATABASE_APP_PASSWORD fora do formato");
+  const role = env.DATABASE_APP_ROLE || DEFAULT_APP_ROLE;
+  ident(role);
+  return withCredentials(env.DATABASE_URL, role, password);
+};

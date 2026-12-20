@@ -1,18 +1,18 @@
 import { PrismaClient } from "@prisma/client";
+import { appDatabaseUrl } from "@/scripts/app-role.mjs";
 
 declare global {
   var cachedPrisma: PrismaClient;
 }
 
 /**
- * Em produção, o app conecta com um papel de permissões mínimas
- * (DATABASE_APP_URL: só ler e gravar dados). Migrations e seed usam o dono do
- * banco no build. Sem DATABASE_APP_URL, usa DATABASE_URL (local, testes,
- * previews).
+ * Com DATABASE_APP_PASSWORD (Vercel), o app conecta com o papel de permissões
+ * mínimas, que só lê e grava dados. O build cria esse papel e roda migrations
+ * e seed com o dono do banco. Sem a senha, usa a DATABASE_URL (local, testes).
  */
 const createClient = () =>
   new PrismaClient({
-    datasourceUrl: process.env.DATABASE_APP_URL || undefined,
+    datasourceUrl: appDatabaseUrl(process.env),
   });
 
 let prisma: PrismaClient;

@@ -175,7 +175,7 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
   - `NEXTAUTH_URL`: só em produção. Nas previews, o NextAuth usa a URL do deploy.
   - `DEMO_LOGIN_ENABLED=true`
   - `CRON_SECRET`: só em produção, protege a rota de limpeza.
-  - `DATABASE_APP_URL`: só em produção, conexão do app com o papel de permissões mínimas.
+  - `DATABASE_APP_PASSWORD`: senha aleatória do papel de permissões mínimas, diferente em produção e em preview.
   - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (opcionais).
 
 ## Segurança e regras de negócio
@@ -188,10 +188,12 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
 - **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos, 30 favoritos, 60 mudanças de status e 10 avaliações por minuto por usuário; 30 buscas e 10 logins demo por minuto por IP.
 - **Limpeza diária:** um cron da Vercel ([vercel.json](vercel.json)) chama `/api/cron/cleanup` às 6h UTC. A rota apaga sessões vencidas (inclusive as das contas demo), tokens de verificação vencidos e contadores de rate limit cuja janela já passou. Só roda com `Authorization: Bearer <CRON_SECRET>`, comparado em tempo constante. Sem `CRON_SECRET` configurado, a rota recusa tudo.
-- **Permissões mínimas no banco:** em produção, o app conecta com o papel `lom_app` (`DATABASE_APP_URL`).
+- **Permissões mínimas no banco:** na Vercel, o app conecta com o papel `lom_app`.
   - Ele só faz SELECT, INSERT, UPDATE e DELETE, sem DDL, sem `TRUNCATE` e sem acesso à tabela de migrations.
   - Migrations e seed rodam no build, com o dono do banco.
-  - O papel é criado por [scripts/create-app-role.mjs](scripts/create-app-role.mjs), e um teste contra o Postgres real confere o que ele pode e o que não pode fazer.
+  - O próprio build cria ou atualiza o papel ([scripts/provision-app-role.mjs](scripts/provision-app-role.mjs)) com a senha de `DATABASE_APP_PASSWORD`. Se o papel não conectar, o build falha e o deploy anterior continua no ar. Nenhuma connection string sai da Vercel.
+  - O app monta a URL trocando só o usuário e a senha da `DATABASE_URL`.
+  - Um teste contra o Postgres real confere o que o papel pode e o que não pode fazer. O E2E também roda com um papel assim: permissão que faltar quebra o CI.
 - **LGPD:**
   - [Política de privacidade](https://lom-foods.vercel.app/privacy) pública, com link no menu e no login.
   - Em **Minha conta**, o usuário **baixa todos os seus dados** em JSON: conta, pedidos, favoritos e avaliações. Tokens OAuth e de sessão ficam de fora.

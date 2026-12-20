@@ -4,11 +4,13 @@
  *
  * Migrations e seed usam a conexão DIRETA do Neon (DATABASE_URL_UNPOOLED,
  * criada pela integração); o app em execução usa a conexão com pool
- * (DATABASE_URL). Em previews, a integração do Neon aponta essas variáveis
+ * (DATABASE_URL), com o papel de permissões mínimas quando
+ * DATABASE_APP_PASSWORD existe. Em previews, a integração do Neon aponta essas variáveis
  * para um branch de banco próprio do deploy, nunca para o de produção.
  */
 import { execSync } from "node:child_process";
 import { previewDatabaseError } from "./database-guard.mjs";
+import { provisionAppRole } from "./provision-app-role.mjs";
 
 const pooledUrl = process.env.DATABASE_URL;
 const directUrl = process.env.DATABASE_URL_UNPOOLED || pooledUrl;
@@ -22,7 +24,7 @@ if (!pooledUrl || !directUrl) {
 
 const guardError = previewDatabaseError({
   vercelEnv: process.env.VERCEL_ENV,
-  databaseUrls: [pooledUrl, directUrl, process.env.DATABASE_APP_URL],
+  databaseUrls: [pooledUrl, directUrl],
   productionHost: process.env.PRODUCTION_DATABASE_HOST,
 });
 if (guardError) {
@@ -40,4 +42,11 @@ const withDirectUrl = { ...process.env, DATABASE_URL: directUrl };
 console.log(`Ambiente Vercel: ${process.env.VERCEL_ENV ?? "desconhecido"}`);
 run("npx prisma migrate deploy", withDirectUrl);
 run("npx prisma db seed", withDirectUrl);
+
+// Papel de permissões mínimas do app (só com DATABASE_APP_PASSWORD definida).
+if (await provisionAppRole(directUrl, process.env)) {
+  console.log("\nPapel do app pronto (permissões mínimas).");
+} else {
+  console.log("\nDATABASE_APP_PASSWORD ausente: o app usa o dono do banco.");
+}
 run("npx next build");
