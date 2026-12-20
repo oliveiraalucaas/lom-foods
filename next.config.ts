@@ -1,7 +1,7 @@
-import { STATIC_SECURITY_HEADERS } from "./app/_lib/security-headers.ts";
+import type { NextConfig } from "next";
+import { STATIC_SECURITY_HEADERS } from "./app/_lib/security-headers";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     remotePatterns: [{ hostname: "utfs.io" }],
