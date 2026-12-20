@@ -154,7 +154,7 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda em 
 
 ## Deploy
 
-Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e banco Postgres no Neon (Free, região São Paulo), via integração do Marketplace da Vercel.
+Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e banco Postgres no Neon (Free), via integração do Marketplace da Vercel. As funções e o banco ficam na mesma região, São Paulo (`gru1` / `sa-east-1`), para cada consulta não cruzar o continente.
 
 - Cada push na `main` faz deploy de produção. Cada PR ganha um deploy de preview.
 - **Previews nunca usam o banco de produção.** A integração do Neon cria um branch de banco para cada preview, a partir do de produção. Além disso, o build de preview compara o endpoint do banco com o de produção (`PRODUCTION_DATABASE_HOST`, definido só em Preview) e falha se forem o mesmo ([scripts/database-guard.mjs](scripts/database-guard.mjs)).
