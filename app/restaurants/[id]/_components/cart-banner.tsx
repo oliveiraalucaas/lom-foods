@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { Restaurant } from "@prisma/client";
+import { Restaurant } from "@/prisma/generated/browser";
 import CartSheet from "@/app/_components/cart-sheet";
 import { Button } from "@/app/_components/ui/button";
 import { CartContext } from "@/app/_context/cart";

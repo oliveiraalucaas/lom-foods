@@ -1,4 +1,4 @@
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@/prisma/generated/browser";
 
 /**
  * Fluxo do pedido:

@@ -4,7 +4,7 @@
  * DATABASE_APP_PASSWORD está definida. Nunca imprime URLs nem senhas.
  */
 import { pathToFileURL } from "node:url";
-import { PrismaClient } from "@prisma/client";
+import pg from "pg";
 import {
   appDatabaseUrl,
   buildAppRoleSql,
@@ -34,16 +34,18 @@ export const provisionAppRole = async (ownerUrl, env) => {
     database: owner.pathname.slice(1),
   });
 
-  const db = new PrismaClient({ datasourceUrl: ownerUrl });
-  const check = new PrismaClient({ datasourceUrl: appUrl });
+  const db = new pg.Client({ connectionString: ownerUrl });
+  const check = new pg.Client({ connectionString: appUrl });
   try {
-    for (const statement of statements) await db.$executeRawUnsafe(statement);
-    await check.$queryRawUnsafe("SELECT 1");
+    await db.connect();
+    for (const statement of statements) await db.query(statement);
+    await check.connect();
+    await check.query("SELECT 1");
   } catch (error) {
     throw safeError(error, env.DATABASE_APP_PASSWORD);
   } finally {
-    await db.$disconnect();
-    await check.$disconnect();
+    await db.end().catch(() => {});
+    await check.end().catch(() => {});
   }
   return true;
 };

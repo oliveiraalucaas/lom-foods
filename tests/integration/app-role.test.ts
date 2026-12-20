@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@/prisma/generated/client";
+import { createPrismaClient } from "@/app/_lib/prisma-client";
 import {
   appDatabaseUrl,
   buildAppRoleSql,
@@ -33,7 +34,7 @@ beforeAll(async () => {
   await dropRole();
 
   expect(await provisionAppRole(process.env.DATABASE_URL!, env())).toBe(true);
-  app = new PrismaClient({ datasourceUrl: appDatabaseUrl(env()) });
+  app = createPrismaClient(appDatabaseUrl(env())!);
 });
 
 afterAll(async () => {
@@ -232,12 +233,10 @@ describe("papel do app (permissões mínimas)", () => {
         env({ DATABASE_APP_PASSWORD: nova }),
       ),
     ).toBe(true);
-    const comNova = new PrismaClient({
-      datasourceUrl: appDatabaseUrl(env({ DATABASE_APP_PASSWORD: nova })),
-    });
-    const comAntiga = new PrismaClient({
-      datasourceUrl: appDatabaseUrl(env()),
-    });
+    const comNova = createPrismaClient(
+      appDatabaseUrl(env({ DATABASE_APP_PASSWORD: nova }))!,
+    );
+    const comAntiga = createPrismaClient(appDatabaseUrl(env())!);
     try {
       expect(await comNova.restaurant.count()).toBe(2);
       await expect(comAntiga.$queryRawUnsafe("SELECT 1")).rejects.toThrow();
@@ -247,6 +246,6 @@ describe("papel do app (permissões mínimas)", () => {
     }
     await provisionAppRole(process.env.DATABASE_URL!, env());
     await app.$disconnect();
-    app = new PrismaClient({ datasourceUrl: appDatabaseUrl(env()) });
+    app = createPrismaClient(appDatabaseUrl(env())!);
   });
 });

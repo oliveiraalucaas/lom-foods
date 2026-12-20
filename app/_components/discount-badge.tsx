@@ -1,4 +1,4 @@
-import { Product } from "@prisma/client";
+import { Product } from "@/prisma/generated/browser";
 import { ArrowDownIcon } from "lucide-react";
 
 interface DiscountBadgeProps {

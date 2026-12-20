@@ -1,11 +1,14 @@
-import { OrderStatus, PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { OrderStatus, PrismaClient } from "./generated/client";
 import { DEMO_ACCOUNTS } from "../app/_lib/demo";
 import {
   calculateOrderTotals,
   centsToDecimalString,
 } from "../app/_helpers/pricing";
 
-const prismaClient = new PrismaClient();
+const prismaClient = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+});
 
 const description =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean nec nisl lorem. Praesent pharetra, sapien ut fringilla malesuada, nisi felis ullamcorper ex, eu consectetur elit dolor sed dolor. Praesent orci mi, auctor aliquet semper vitae, volutpat quis augue. Cras porta sapien nec pharetra laoreet. Sed at velit sit amet mauris varius volutpat sit amet id mauris. Maecenas vitae mattis ante. Morbi nulla quam, sagittis at orci eu, scelerisque auctor neque.";

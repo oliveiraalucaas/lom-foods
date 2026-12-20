@@ -1,4 +1,4 @@
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@/prisma/generated/browser";
 import { ORDER_STATUS_LABELS } from "../_helpers/order-status";
 import { cn } from "../_lib/utils";
 

@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/prisma/generated/client";
 
 /** Produto com o nome do restaurante (listas e cards). */
 export type ProductWithRestaurantName = Prisma.ProductGetPayload<{

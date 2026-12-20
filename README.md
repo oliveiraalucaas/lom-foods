@@ -44,7 +44,7 @@ As contas demo são compartilhadas entre visitantes: o que você fizer, outras p
 ## Stack
 
 - **Next.js 16** (App Router, Server Components e Server Actions) + **React 19** + **TypeScript**
-- **PostgreSQL** + **Prisma** (migrations e seed)
+- **PostgreSQL** + **Prisma 7** (adapter `pg`, migrations e seed)
 - **NextAuth** com login pelo Google e contas demo, sessões no banco
 - **Tailwind CSS 4** + **shadcn/ui** (Radix)
 - **Zod** para validar toda entrada das Server Actions
@@ -157,7 +157,7 @@ Além do CI:
 - **CodeQL** ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) faz análise estática de segurança (consultas `security-extended`) em todo PR, em push na `main` e toda semana.
 - **Dependabot** ([.github/dependabot.yml](.github/dependabot.yml)) abre PRs semanais de atualização de dependências npm e de GitHub Actions.
   - As atualizações menores vêm agrupadas num PR só.
-  - As majors com migração grande (Prisma 7, TypeScript 7, ESLint 10) ficam de fora e serão feitas à mão.
+  - As majors com migração grande (TypeScript 7 e ESLint 10) ficam de fora até o `eslint-config-next` suportar.
   - PRs do Dependabot não geram preview na Vercel (`git.deploymentEnabled`), para não gastar branches do Neon. O CI testa esses PRs do mesmo jeito.
 - **Secret scanning** com push protection, ativo no repositório: o GitHub bloqueia push que contenha um segredo conhecido.
 
@@ -224,7 +224,7 @@ app/
   login/         Login (Google e contas demo)
   ...            Páginas (restaurantes, produtos, categorias, pedidos, favoritos)
 prisma/
-  schema.prisma  Modelo de dados
+  schema.prisma  Modelo de dados (config em prisma.config.ts; cliente gerado em prisma/generated)
   migrations/    Histórico de migrations
   seed.ts        Dados de exemplo
 e2e/             Testes E2E (Playwright) contra o build de produção

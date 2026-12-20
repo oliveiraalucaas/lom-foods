@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@prisma/client";
+import type { OrderStatus } from "@/prisma/generated/browser";
 import { db } from "@/app/_lib/prisma";
 
 export { db };

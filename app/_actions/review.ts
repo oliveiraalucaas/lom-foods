@@ -1,6 +1,6 @@
 "use server";
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/prisma/generated/client";
 import { revalidatePath } from "next/cache";
 import { canReviewOrder } from "../_helpers/order-status";
 import { db } from "../_lib/prisma";

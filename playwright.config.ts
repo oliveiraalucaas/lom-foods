@@ -46,7 +46,7 @@ export default defineConfig({
         // de produção. Rode `npm run build` antes. O DATABASE_URL abaixo já foi
         // validado: só bancos terminados em "_e2e". O app roda com o papel de
         // permissões mínimas, como em produção.
-        command: `npx prisma migrate reset --force --skip-generate && node scripts/provision-app-role.mjs && npx next start -p ${port}`,
+        command: `npx prisma migrate reset --force && npx prisma db seed && node scripts/provision-app-role.mjs && npx next start -p ${port}`,
         url: baseURL,
         reuseExistingServer: false,
         timeout: 120_000,

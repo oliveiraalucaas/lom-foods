@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@/prisma/generated/browser";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateOrderStatus } from "@/app/_actions/order-status";
