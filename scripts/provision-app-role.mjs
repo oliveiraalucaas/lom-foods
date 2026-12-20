@@ -11,6 +11,16 @@ import {
   DEFAULT_APP_ROLE,
 } from "./app-role.mjs";
 
+// Erro do banco sem segredos: só a mensagem, com a senha e URLs mascaradas.
+export const safeError = (error, password) => {
+  const raw = String(error?.meta?.message ?? error?.message ?? error);
+  return new Error(
+    `Falha ao preparar o papel do app: ${raw
+      .replaceAll(password, "***")
+      .replace(/postgres(ql)?:\/\/\S+/g, "<url>")}`,
+  );
+};
+
 export const provisionAppRole = async (ownerUrl, env) => {
   const appUrl = appDatabaseUrl(env);
   if (!appUrl) return false;
@@ -25,16 +35,14 @@ export const provisionAppRole = async (ownerUrl, env) => {
   });
 
   const db = new PrismaClient({ datasourceUrl: ownerUrl });
-  try {
-    for (const statement of statements) await db.$executeRawUnsafe(statement);
-  } finally {
-    await db.$disconnect();
-  }
-
   const check = new PrismaClient({ datasourceUrl: appUrl });
   try {
+    for (const statement of statements) await db.$executeRawUnsafe(statement);
     await check.$queryRawUnsafe("SELECT 1");
+  } catch (error) {
+    throw safeError(error, env.DATABASE_APP_PASSWORD);
   } finally {
+    await db.$disconnect();
     await check.$disconnect();
   }
   return true;

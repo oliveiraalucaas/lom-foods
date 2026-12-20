@@ -13,22 +13,42 @@ const ident = (name) => {
   return `"${name}"`;
 };
 
-/** SQL idempotente: cria ou atualiza o papel e aplica as permissões. */
-export const buildAppRoleSql = ({ role, password, owner, database }) => {
+/**
+ * Cria ou atualiza o papel. Funciona com um dono sem SUPERUSER (como no
+ * Neon): no Postgres 16+, só superusuário pode citar SUPERUSER, REPLICATION
+ * ou BYPASSRLS, mesmo para negar. Um papel novo já nasce sem eles, e a última
+ * instrução falha se o papel tiver qualquer atributo a mais.
+ */
+export const buildRoleSql = ({ role, password }) => {
   if (!PASSWORD.test(password)) throw new Error("senha fora do formato");
+  const r = ident(role);
+
+  return [
+    `DO $$ BEGIN
+       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${role}') THEN
+         CREATE ROLE ${r} LOGIN NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${password}';
+       ELSE
+         ALTER ROLE ${r} LOGIN NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${password}';
+       END IF;
+     END $$`,
+    `DO $$ BEGIN
+       IF EXISTS (
+         SELECT FROM pg_roles WHERE rolname = '${role}'
+           AND (rolsuper OR rolreplication OR rolbypassrls OR rolcreatedb OR rolcreaterole)
+       ) THEN
+         RAISE EXCEPTION 'papel ${role} tem atributos além do mínimo';
+       END IF;
+     END $$`,
+  ];
+};
+
+/** Permissões: só ler e gravar dados, sem DDL nem tabela de migrations. */
+export const buildGrantsSql = ({ role, owner, database }) => {
   const r = ident(role);
   const o = ident(owner);
   const d = ident(database);
 
   return [
-    `DO $$ BEGIN
-       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${role}') THEN
-         CREATE ROLE ${r} LOGIN PASSWORD '${password}';
-       ELSE
-         ALTER ROLE ${r} LOGIN PASSWORD '${password}';
-       END IF;
-     END $$`,
-    `ALTER ROLE ${r} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`,
     `REVOKE CREATE ON SCHEMA public FROM PUBLIC`,
     `GRANT CONNECT ON DATABASE ${d} TO ${r}`,
     `GRANT USAGE ON SCHEMA public TO ${r}`,
@@ -40,6 +60,12 @@ export const buildAppRoleSql = ({ role, password, owner, database }) => {
     `ALTER DEFAULT PRIVILEGES FOR ROLE ${o} IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ${r}`,
   ];
 };
+
+/** SQL idempotente: cria ou atualiza o papel e aplica as permissões. */
+export const buildAppRoleSql = (options) => [
+  ...buildRoleSql(options),
+  ...buildGrantsSql(options),
+];
 
 /** Mesma URL (host, banco, parâmetros), trocando usuário e senha. */
 export const withCredentials = (url, user, password) => {

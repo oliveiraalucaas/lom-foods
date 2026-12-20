@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { appDatabaseUrl, buildAppRoleSql } from "@/scripts/app-role.mjs";
-import { provisionAppRole } from "@/scripts/provision-app-role.mjs";
+import {
+  appDatabaseUrl,
+  buildAppRoleSql,
+  buildRoleSql,
+} from "@/scripts/app-role.mjs";
+import { provisionAppRole, safeError } from "@/scripts/provision-app-role.mjs";
 import { createFixtures, db, resetDatabase } from "../helpers/db";
 
 const ROLE = "lom_app_test";
@@ -85,6 +89,63 @@ describe("papel do app (permissões mínimas)", () => {
     });
   });
 
+  it("cria e atualiza o papel com um dono sem SUPERUSER (como no Neon)", async () => {
+    const dono = "dono_sem_super_test";
+    const papel = "lom_app_neon_test";
+    const limpar = async () => {
+      for (const nome of [papel, dono]) {
+        await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${nome}"`);
+      }
+    };
+    await limpar();
+    await db.$executeRawUnsafe(
+      `CREATE ROLE "${dono}" NOLOGIN CREATEROLE CREATEDB NOSUPERUSER`,
+    );
+    const comoDono = (password: string) =>
+      db.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`SET LOCAL ROLE "${dono}"`);
+        for (const statement of buildRoleSql({ role: papel, password })) {
+          await tx.$executeRawUnsafe(statement);
+        }
+      });
+    try {
+      await comoDono(PASSWORD); // cria
+      await comoDono("D".repeat(40)); // atualiza (rotação a cada build)
+      const [attrs] = await db.$queryRawUnsafe<
+        { rolsuper: boolean; rolcanlogin: boolean; rolcreaterole: boolean }[]
+      >(
+        `SELECT rolsuper, rolcanlogin, rolcreaterole FROM pg_roles WHERE rolname = '${papel}'`,
+      );
+      expect(attrs).toEqual({
+        rolsuper: false,
+        rolcanlogin: true,
+        rolcreaterole: false,
+      });
+    } finally {
+      await limpar();
+    }
+  });
+
+  it("recusa um papel que já existe com atributos a mais", async () => {
+    const papel = "lom_app_inflado_test";
+    await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${papel}"`);
+    await db.$executeRawUnsafe(`CREATE ROLE "${papel}" LOGIN BYPASSRLS`);
+    try {
+      await expect(
+        (async () => {
+          for (const statement of buildRoleSql({
+            role: papel,
+            password: PASSWORD,
+          })) {
+            await db.$executeRawUnsafe(statement);
+          }
+        })(),
+      ).rejects.toThrow(/atributos além do mínimo/);
+    } finally {
+      await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${papel}"`);
+    }
+  });
+
   it("SQL recusa nomes e senhas fora do formato (sem injeção)", () => {
     const base = { role: ROLE, password: PASSWORD, owner: "o", database: "d" };
     expect(() =>
@@ -133,7 +194,34 @@ describe("papel do app (permissões mínimas)", () => {
         process.env.DATABASE_URL!,
         env({ DATABASE_URL: semBanco.toString() }),
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/^Falha ao preparar o papel do app/);
+  });
+
+  it("mensagem de erro mascara senha e connection strings", () => {
+    const masked = String(
+      safeError(
+        {
+          meta: {
+            message: `falhou: ALTER ROLE x PASSWORD '${PASSWORD}' em postgresql://u:${PASSWORD}@h/db`,
+          },
+        },
+        PASSWORD,
+      ),
+    );
+    expect(masked).not.toContain(PASSWORD);
+    expect(masked).not.toContain("postgresql://");
+    expect(masked).toContain("PASSWORD '***'");
+  });
+
+  it("erro do banco não expõe a senha nem a URL", async () => {
+    const error = await provisionAppRole(
+      process.env.DATABASE_URL!,
+      env({ DATABASE_APP_ROLE: "pg_proibido" }),
+    ).catch((e: Error) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(String(error)).toMatch(/Falha ao preparar o papel do app/);
+    expect(String(error)).not.toContain(PASSWORD);
+    expect(String(error)).not.toMatch(/postgres(ql)?:\/\//);
   });
 
   it("rodar de novo (todo build) é idempotente e troca a senha", async () => {
