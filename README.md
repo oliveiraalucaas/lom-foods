@@ -152,6 +152,12 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda em 
 1. **Qualidade:** `npm audit` (falha em vulnerabilidade alta ou crítica), Prettier, ESLint, TypeScript, checagem de que `schema.prisma` e as migrations estão em sincronia, testes unitários e de integração e build.
 2. **E2E:** build de produção e Playwright. Se falhar, o relatório fica como artefato.
 
+Além do CI:
+
+- **CodeQL** ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) faz análise estática de segurança (consultas `security-extended`) em todo PR, em push na `main` e toda semana.
+- **Dependabot** ([.github/dependabot.yml](.github/dependabot.yml)) abre PRs semanais de atualização de dependências npm e de GitHub Actions. As atualizações menores vêm agrupadas num PR só.
+- **Secret scanning** com push protection, ativo no repositório: o GitHub bloqueia push que contenha um segredo conhecido.
+
 ## Deploy
 
 Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e banco Postgres no Neon (Free), via integração do Marketplace da Vercel. As funções e o banco ficam na mesma região, São Paulo (`gru1` / `sa-east-1`), para cada consulta não cruzar o continente.
