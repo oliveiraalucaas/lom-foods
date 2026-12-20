@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Restaurant, UserFavoriteRestaurant } from "@prisma/client";
+import { Restaurant, UserFavoriteRestaurant } from "@/prisma/generated/browser";
 import { BikeIcon, TimerIcon } from "lucide-react";
 import { formatCurrency } from "../_helpers/price";
 import { isRestaurantFavorited } from "../_helpers/restaurant";

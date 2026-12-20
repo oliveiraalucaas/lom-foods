@@ -10,7 +10,7 @@ export default function setup() {
     throw new Error("global-setup: DATABASE_URL de teste inválida.");
   }
 
-  execSync("npx prisma migrate reset --force --skip-seed --skip-generate", {
+  execSync("npx prisma migrate reset --force", {
     env: { ...process.env, DATABASE_URL: databaseUrl },
     stdio: "pipe",
   });

@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/prisma/generated/client";
 import { describe, expect, it } from "vitest";
 import {
   buildCartFromOrder,

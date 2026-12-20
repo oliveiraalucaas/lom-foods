@@ -1,4 +1,4 @@
-import { Restaurant } from "@prisma/client";
+import { Restaurant } from "@/prisma/generated/browser";
 import { db } from "../_lib/prisma";
 import { consumeRateLimit, RATE_LIMITS } from "../_lib/rate-limit";
 import { getClientIp } from "../_lib/request";

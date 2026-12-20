@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/prisma/generated/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, db, Fixtures, resetDatabase } from "../helpers/db";
 

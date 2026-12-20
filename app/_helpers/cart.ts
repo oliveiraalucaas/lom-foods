@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/prisma/generated/client";
 import { MAX_ITEM_QUANTITY } from "../_lib/schemas";
 import type { CartProduct } from "../_types/product";
 

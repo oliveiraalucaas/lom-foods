@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Restaurant, UserFavoriteRestaurant } from "@prisma/client";
+import { Restaurant, UserFavoriteRestaurant } from "@/prisma/generated/browser";
 import { ChevronLeftIcon } from "lucide-react";
 import FavoriteButton from "@/app/_components/favorite-button";
 import { Button } from "@/app/_components/ui/button";

@@ -1,6 +1,6 @@
 "use server";
 
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@/prisma/generated/browser";
 import { revalidatePath } from "next/cache";
 import {
   canCustomerCancel,

@@ -1,4 +1,4 @@
-import { UserFavoriteRestaurant } from "@prisma/client";
+import { UserFavoriteRestaurant } from "@/prisma/generated/browser";
 
 export const isRestaurantFavorited = (
   restaurantId: string,

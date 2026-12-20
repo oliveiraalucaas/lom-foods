@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "@/prisma/generated/browser";
 import {
   canCustomerCancel,
   canReviewOrder,
