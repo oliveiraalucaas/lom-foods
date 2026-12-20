@@ -31,7 +31,7 @@ const RestaurantItem = ({
   const href = `/restaurants/${restaurant.id}`;
 
   return (
-    <div className={cn("min-w-[266px] max-w-[266px]", className)}>
+    <div className={cn("max-w-[266px] min-w-[266px]", className)}>
       <div className="w-full space-y-3">
         <div className="relative h-[136px] w-full">
           <Link
@@ -50,7 +50,7 @@ const RestaurantItem = ({
 
           <RestaurantRatingBadge
             rating={rating}
-            className="pointer-events-none absolute left-2 top-2"
+            className="pointer-events-none absolute top-2 left-2"
           />
 
           <FavoriteButton
@@ -58,7 +58,7 @@ const RestaurantItem = ({
             restaurantName={restaurant.name}
             isFavorite={isFavorite}
             hideWhenLoggedOut
-            className="absolute right-2 top-2 h-7 w-7"
+            className="absolute top-2 right-2 h-7 w-7"
           />
         </div>
 

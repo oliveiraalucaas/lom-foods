@@ -45,7 +45,7 @@ const RestaurantReviews = ({ reviews }: { reviews: Review[] }) => (
               </span>
             </div>
             {review.comment && (
-              <p className="mt-1 whitespace-pre-line break-words text-sm text-muted-foreground">
+              <p className="mt-1 text-sm wrap-break-word whitespace-pre-line text-muted-foreground">
                 {review.comment}
               </p>
             )}

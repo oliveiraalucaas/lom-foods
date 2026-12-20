@@ -24,7 +24,7 @@ const RecommendedRestaurants = async () => {
             <RestaurantItem
               key={restaurant.id}
               restaurant={restaurant}
-              className="min-w-full max-w-full"
+              className="max-w-full min-w-full"
               userFavoriteRestaurants={userFavoriteRestaurants}
               rating={ratings[restaurant.id]}
             />

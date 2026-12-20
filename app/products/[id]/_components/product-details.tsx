@@ -64,8 +64,8 @@ const ProductDetails = ({
 
   return (
     <>
-      <div className="relative z-50 mt-[-1.5rem] rounded-tl-3xl rounded-tr-3xl bg-white py-5">
-        <div className="flex items-center gap-[0.375rem] px-5">
+      <div className="relative z-50 -mt-6 rounded-tl-3xl rounded-tr-3xl bg-white py-5">
+        <div className="flex items-center gap-1.5 px-5">
           <div className="relative h-6 w-6">
             <Image
               src={product.restaurant.imageUrl}
@@ -80,7 +80,7 @@ const ProductDetails = ({
           </span>
         </div>
 
-        <h1 className="mb-2 mt-1 px-5 text-xl font-semibold">{product.name}</h1>
+        <h1 className="mt-1 mb-2 px-5 text-xl font-semibold">{product.name}</h1>
 
         <div className="flex justify-between px-5">
           <div>

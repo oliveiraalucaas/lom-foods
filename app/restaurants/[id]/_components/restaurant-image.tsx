@@ -36,7 +36,7 @@ const RestaurantImage = ({
       />
 
       <Button
-        className="absolute left-4 top-4 rounded-full bg-white text-foreground hover:text-white"
+        className="absolute top-4 left-4 rounded-full bg-white text-foreground hover:text-white"
         size="icon"
         onClick={() => router.back()}
         aria-label="Voltar"
@@ -49,7 +49,7 @@ const RestaurantImage = ({
         restaurantName={restaurant.name}
         isFavorite={isFavorite}
         iconSize={20}
-        className="absolute right-4 top-4"
+        className="absolute top-4 right-4"
       />
     </div>
   );
