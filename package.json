@@ -23,7 +23,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "vercel-build": "node scripts/vercel-build.mjs",
-    "test:e2e:prod": "E2E_BASE_URL=https://lom-foods.vercel.app playwright test e2e/public.spec.ts"
+    "test:e2e:prod": "E2E_BASE_URL=https://lom-foods.vercel.app playwright test e2e/public.spec.ts e2e/security.spec.ts"
   },
   "prisma": {
     "seed": "tsx ./prisma/seed.ts"

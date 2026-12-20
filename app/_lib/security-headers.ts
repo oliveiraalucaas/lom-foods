@@ -4,7 +4,7 @@
  * - O CSP é gerado por requisição em proxy.ts, com um nonce novo: só os
  *   scripts que o Next marca com esse nonce rodam ('strict-dynamic').
  * - Os demais cabeçalhos são fixos e vão para todas as rotas via
- *   next.config.mjs.
+ *   next.config.ts.
  */
 
 /** Origens de imagens carregadas direto pelo navegador (avatares). */
