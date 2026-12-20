@@ -155,7 +155,10 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda em 
 Além do CI:
 
 - **CodeQL** ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) faz análise estática de segurança (consultas `security-extended`) em todo PR, em push na `main` e toda semana.
-- **Dependabot** ([.github/dependabot.yml](.github/dependabot.yml)) abre PRs semanais de atualização de dependências npm e de GitHub Actions. As atualizações menores vêm agrupadas num PR só.
+- **Dependabot** ([.github/dependabot.yml](.github/dependabot.yml)) abre PRs semanais de atualização de dependências npm e de GitHub Actions.
+  - As atualizações menores vêm agrupadas num PR só.
+  - As majors com migração grande (Prisma 7, Tailwind 4, TypeScript 7, ESLint 10) ficam de fora e serão feitas à mão.
+  - PRs do Dependabot não geram preview na Vercel (`git.deploymentEnabled`), para não gastar branches do Neon. O CI testa esses PRs do mesmo jeito.
 - **Secret scanning** com push protection, ativo no repositório: o GitHub bloqueia push que contenha um segredo conhecido.
 
 ## Deploy

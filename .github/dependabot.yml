@@ -15,8 +15,20 @@ updates:
       minor-e-patch:
         update-types: [minor, patch]
     ignore:
-      # ESLint 10 ainda não é suportado pelos plugins do eslint-config-next.
+      # Majors com migração planejada à mão (mudanças grandes de API/config):
+      # ESLint 10 (plugins do eslint-config-next ainda não suportam), Prisma 7,
+      # Tailwind 4, tailwind-merge 3 (acompanha o Tailwind 4) e TypeScript 7.
       - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: prisma
+        update-types: [version-update:semver-major]
+      - dependency-name: "@prisma/client"
+        update-types: [version-update:semver-major]
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
+      - dependency-name: tailwind-merge
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
