@@ -22,7 +22,7 @@ if (!pooledUrl || !directUrl) {
 
 const guardError = previewDatabaseError({
   vercelEnv: process.env.VERCEL_ENV,
-  databaseUrls: [pooledUrl, directUrl],
+  databaseUrls: [pooledUrl, directUrl, process.env.DATABASE_APP_URL],
   productionHost: process.env.PRODUCTION_DATABASE_HOST,
 });
 if (guardError) {
