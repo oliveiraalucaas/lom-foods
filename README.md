@@ -178,6 +178,11 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
 - **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos, 30 favoritos, 60 mudanças de status e 10 avaliações por minuto por usuário; 30 buscas e 10 logins demo por minuto por IP.
 - **Limpeza diária:** um cron da Vercel ([vercel.json](vercel.json)) chama `/api/cron/cleanup` às 6h UTC. A rota apaga sessões vencidas (inclusive as das contas demo), tokens de verificação vencidos e contadores de rate limit cuja janela já passou. Só roda com `Authorization: Bearer <CRON_SECRET>`, comparado em tempo constante. Sem `CRON_SECRET` configurado, a rota recusa tudo.
+- **LGPD:**
+  - [Política de privacidade](https://lom-foods.vercel.app/privacy) pública, com link no menu e no login.
+  - Em **Minha conta**, o usuário **baixa todos os seus dados** em JSON: conta, pedidos, favoritos e avaliações. Tokens OAuth e de sessão ficam de fora.
+  - Também em **Minha conta**, o usuário pode **excluir a conta**, digitando `EXCLUIR` para confirmar. Isso apaga em cascata pedidos, avaliações, favoritos, sessões e logins. Restaurantes que ele administrava ficam sem dono. As contas demo são compartilhadas e não podem ser excluídas.
+  - O rate limit guarda só um HMAC do IP ou do id do usuário, nunca o IP em texto puro.
 - **Sacola:** um restaurante por vez, de 1 a 99 unidades por item, salva no navegador (`localStorage`) e validada ao carregar. Dado inválido ou adulterado vira sacola vazia, e o servidor recalcula tudo ao finalizar.
 - **Status do pedido:** só o dono do restaurante muda o status, e só pelas transições válidas (confirmado → em preparo → em transporte → entregue; cancelar até sair para entrega). Para quem não é dono, o pedido "não existe". A gravação só acontece se o status ainda for o que foi lido (concorrência otimista), então dois cliques ou duas abas não geram saltos.
 - **Cancelamento pelo cliente:** só do próprio pedido e só enquanto ele está confirmado.

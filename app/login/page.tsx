@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Header from "../_components/header";
@@ -38,6 +39,14 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
           demoEnabled={isDemoLoginEnabled()}
           callbackUrl={target}
         />
+
+        <p className="text-xs text-muted-foreground">
+          Ao entrar, você concorda com a{" "}
+          <Link href="/privacy" className="underline">
+            política de privacidade
+          </Link>
+          .
+        </p>
       </div>
     </>
   );

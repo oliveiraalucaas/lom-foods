@@ -17,6 +17,9 @@ export const DEMO_ACCOUNTS = {
   },
 } as const;
 
+export const isDemoUserId = (userId: string) =>
+  Object.values(DEMO_ACCOUNTS).some((account) => account.id === userId);
+
 export type DemoAccount = keyof typeof DEMO_ACCOUNTS;
 
 export const DEMO_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 dia

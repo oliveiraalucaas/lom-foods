@@ -9,6 +9,8 @@ import {
   LogOutIcon,
   MenuIcon,
   ScrollTextIcon,
+  ShieldIcon,
+  UserIcon,
   StoreIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -136,6 +138,17 @@ const Header = () => {
                   </Link>
                 </Button>
 
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start space-x-3 rounded-full text-sm font-normal"
+                  asChild
+                >
+                  <Link href="/my-account">
+                    <UserIcon size={16} />
+                    <span className="block">Minha conta</span>
+                  </Link>
+                </Button>
+
                 {data.user.ownsRestaurant && (
                   <Button
                     variant="ghost"
@@ -155,6 +168,17 @@ const Header = () => {
           <div className="py-6">
             <Separator />
           </div>
+
+          <Button
+            variant="ghost"
+            className="w-full justify-start space-x-3 rounded-full text-sm font-normal"
+            asChild
+          >
+            <Link href="/privacy">
+              <ShieldIcon size={16} />
+              <span className="block">Privacidade</span>
+            </Link>
+          </Button>
 
           {data?.user && (
             <Button
