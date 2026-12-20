@@ -169,6 +169,7 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
 
 ## Segurança e regras de negócio
 
+- **Cabeçalhos de segurança:** Content-Security-Policy com **nonce por requisição** e `'strict-dynamic'`. Só os scripts do próprio Next rodam: script injetado ou handler inline (`onerror=...`) é bloqueado pelo navegador, e um teste E2E confere isso. Também `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS e sem `X-Powered-By`. O CSP fica em [proxy.ts](proxy.ts) e os demais cabeçalhos em [next.config.mjs](next.config.mjs).
 - **Server Actions nunca confiam no cliente:** o usuário vem sempre da sessão no servidor, e toda entrada é validada com Zod (campos extras são recusados).
 - **Pedido:** o cliente envia só restaurante, produtos e quantidades. Preços, descontos, taxa de entrega, totais e status são calculados no servidor a partir do banco, em centavos inteiros. Todos os produtos precisam ser do mesmo restaurante, e a quantidade vai de 1 a 99.
 - **Histórico:** cada item do pedido guarda o preço e o desconto do momento da compra.
