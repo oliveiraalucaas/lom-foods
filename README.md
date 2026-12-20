@@ -165,17 +165,19 @@ Produção: **https://lom-foods.vercel.app**. Hospedagem na Vercel (Hobby) e ban
   - `NEXTAUTH_SECRET`: diferente em produção e em preview.
   - `NEXTAUTH_URL`: só em produção. Nas previews, o NextAuth usa a URL do deploy.
   - `DEMO_LOGIN_ENABLED=true`
+  - `CRON_SECRET`: só em produção, protege a rota de limpeza.
   - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (opcionais).
 
 ## Segurança e regras de negócio
 
-- **Cabeçalhos de segurança:** Content-Security-Policy com **nonce por requisição** e `'strict-dynamic'`. Só os scripts do próprio Next rodam: script injetado ou handler inline (`onerror=...`) é bloqueado pelo navegador, e um teste E2E confere isso. Também `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS e sem `X-Powered-By`. O CSP fica em [proxy.ts](proxy.ts) e os demais cabeçalhos em [next.config.mjs](next.config.mjs).
+- **Cabeçalhos de segurança:** Content-Security-Policy com **nonce por requisição** e `'strict-dynamic'`. Só os scripts do próprio Next rodam: script injetado ou handler inline (`onerror=...`) é bloqueado pelo navegador, e um teste E2E confere isso. Também `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS e sem `X-Powered-By`. O CSP fica em [proxy.ts](proxy.ts) e os demais cabeçalhos em [next.config.ts](next.config.ts).
 - **Server Actions nunca confiam no cliente:** o usuário vem sempre da sessão no servidor, e toda entrada é validada com Zod (campos extras são recusados).
 - **Pedido:** o cliente envia só restaurante, produtos e quantidades. Preços, descontos, taxa de entrega, totais e status são calculados no servidor a partir do banco, em centavos inteiros. Todos os produtos precisam ser do mesmo restaurante, e a quantidade vai de 1 a 99.
 - **Histórico:** cada item do pedido guarda o preço e o desconto do momento da compra.
 - **Integridade no banco:** restrições `CHECK` garantem preços não negativos, desconto entre 0 e 100, quantidade maior que zero e total igual a subtotal - descontos + entrega. Excluir um usuário remove os pedidos e favoritos dele.
 - **Favoritos:** só o próprio usuário altera e lê os seus. Visitantes anônimos não recebem dados de ninguém.
 - **Limite de requisições** (guardado no próprio Postgres, com UPSERT atômico em janela fixa): 10 pedidos, 30 favoritos, 60 mudanças de status e 10 avaliações por minuto por usuário; 30 buscas e 10 logins demo por minuto por IP.
+- **Limpeza diária:** um cron da Vercel ([vercel.json](vercel.json)) chama `/api/cron/cleanup` às 6h UTC. A rota apaga sessões vencidas (inclusive as das contas demo), tokens de verificação vencidos e contadores de rate limit cuja janela já passou. Só roda com `Authorization: Bearer <CRON_SECRET>`, comparado em tempo constante. Sem `CRON_SECRET` configurado, a rota recusa tudo.
 - **Sacola:** um restaurante por vez, de 1 a 99 unidades por item, salva no navegador (`localStorage`) e validada ao carregar. Dado inválido ou adulterado vira sacola vazia, e o servidor recalcula tudo ao finalizar.
 - **Status do pedido:** só o dono do restaurante muda o status, e só pelas transições válidas (confirmado → em preparo → em transporte → entregue; cancelar até sair para entrega). Para quem não é dono, o pedido "não existe". A gravação só acontece se o status ainda for o que foi lido (concorrência otimista), então dois cliques ou duas abas não geram saltos.
 - **Cancelamento pelo cliente:** só do próprio pedido e só enquanto ele está confirmado.
