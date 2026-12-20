@@ -44,8 +44,9 @@ export default defineConfig({
     : {
         // Recria o banco E2E (migrations + seed com contas demo) e sobe o build
         // de produção. Rode `npm run build` antes. O DATABASE_URL abaixo já foi
-        // validado: só bancos terminados em "_e2e".
-        command: `npx prisma migrate reset --force --skip-generate && npx next start -p ${port}`,
+        // validado: só bancos terminados em "_e2e". O app roda com o papel de
+        // permissões mínimas, como em produção.
+        command: `npx prisma migrate reset --force --skip-generate && node scripts/provision-app-role.mjs && npx next start -p ${port}`,
         url: baseURL,
         reuseExistingServer: false,
         timeout: 120_000,
@@ -54,6 +55,8 @@ export default defineConfig({
           NEXTAUTH_URL: baseURL,
           NEXTAUTH_SECRET:
             process.env.NEXTAUTH_SECRET || "e2e-secret-somente-para-testes",
+          DATABASE_APP_ROLE: "lom_app_e2e",
+          DATABASE_APP_PASSWORD: "e2eSomenteParaTestesLocais0123456789",
           DEMO_LOGIN_ENABLED: "true",
           // Sem Google no E2E: o login é pelas contas demo.
           GOOGLE_CLIENT_ID: "",
