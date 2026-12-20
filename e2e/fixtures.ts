@@ -2,7 +2,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 /**
  * Falha o teste se a página tiver erro de JavaScript ou erro no console.
- * Respostas 404 esperadas (páginas inexistentes) são ignoradas.
+ * Respostas 404 esperadas (páginas inexistentes) são ignoradas, e um teste
+ * pode declarar outros erros esperados com `allowedConsoleErrors`.
  */
 const watchPage = (page: Page, problems: string[]) => {
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
@@ -13,14 +14,21 @@ const watchPage = (page: Page, problems: string[]) => {
   });
 };
 
-export const test = base.extend<{ consoleGuard: void }>({
+export const test = base.extend<{
+  allowedConsoleErrors: RegExp[];
+  consoleGuard: void;
+}>({
+  allowedConsoleErrors: [[], { option: true }],
   consoleGuard: [
-    async ({ page, context }, use) => {
+    async ({ page, context, allowedConsoleErrors }, use) => {
       const problems: string[] = [];
       watchPage(page, problems);
       context.on("page", (other) => watchPage(other, problems));
       await use();
-      expect(problems, "erros de console/página").toEqual([]);
+      const unexpected = problems.filter(
+        (problem) => !allowedConsoleErrors.some((re) => re.test(problem)),
+      );
+      expect(unexpected, "erros de console/página").toEqual([]);
     },
     { auto: true },
   ],

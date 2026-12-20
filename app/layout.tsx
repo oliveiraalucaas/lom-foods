@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "./_context/cart";
@@ -19,11 +20,15 @@ export const metadata: Metadata = {
     "LOM Foods: peça comida dos seus restaurantes favoritos, acompanhe pedidos e salve favoritos.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Todas as páginas são dinâmicas: o nonce do CSP é diferente a cada
+  // requisição e só existe na renderização sob demanda (inclusive no 404).
+  await connection();
+
   return (
     <html lang="pt-BR">
       <body className={poppins.className}>
