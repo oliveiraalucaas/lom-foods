@@ -62,4 +62,10 @@ export const createReviewSchema = z
   })
   .strict();
 
+/** Exclusão de conta exige digitar a palavra exata (evita clique acidental). */
+export const DELETE_ACCOUNT_CONFIRMATION = "EXCLUIR";
+export const deleteAccountSchema = z
+  .object({ confirmation: z.literal(DELETE_ACCOUNT_CONFIRMATION) })
+  .strict();
+
 export const demoAccountSchema = z.enum(["customer", "owner"]);

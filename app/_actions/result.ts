@@ -10,7 +10,8 @@ export type ActionError =
   | "ORDER_STATUS_CHANGED"
   | "ORDER_NOT_COMPLETED"
   | "ALREADY_REVIEWED"
-  | "DEMO_DISABLED";
+  | "DEMO_DISABLED"
+  | "DEMO_ACCOUNT_PROTECTED";
 
 export type ActionResult<T> =
   { success: true; data: T } | { success: false; error: ActionError };
@@ -37,4 +38,6 @@ export const actionErrorMessages: Record<ActionError, string> = {
   ORDER_NOT_COMPLETED: "Só é possível avaliar pedidos entregues.",
   ALREADY_REVIEWED: "Você já avaliou esse pedido.",
   DEMO_DISABLED: "O login de demonstração está desativado.",
+  DEMO_ACCOUNT_PROTECTED:
+    "Contas de demonstração são compartilhadas e não podem ser excluídas.",
 };
