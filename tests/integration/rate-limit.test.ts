@@ -6,7 +6,11 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createOrder } from "@/app/_actions/order";
 import { toggleFavoriteRestaurant } from "@/app/_actions/restaurant";
-import { consumeRateLimit, RATE_LIMITS } from "@/app/_lib/rate-limit";
+import {
+  consumeRateLimit,
+  RATE_LIMITS,
+  rateLimitStorageKey,
+} from "@/app/_lib/rate-limit";
 import { getClientIp } from "@/app/_lib/request";
 import { searchRestaurants } from "@/app/_data/restaurants";
 import { createFixtures, db, Fixtures, resetDatabase } from "../helpers/db";
@@ -41,11 +45,20 @@ describe("consumeRateLimit", () => {
     expect(await consumeRateLimit("k", rule)).toBe(false);
 
     await db.rateLimit.update({
-      where: { key: "k" },
+      where: { key: rateLimitStorageKey("k") },
       data: { windowStart: new Date(Date.now() - 61_000) },
     });
 
     expect(await consumeRateLimit("k", rule)).toBe(true);
+  });
+
+  it("não guarda o IP nem o id em texto puro (só prefixo + HMAC)", async () => {
+    await consumeRateLimit("search:203.0.113.99", rule);
+    const [row] = await db.rateLimit.findMany();
+    expect(row?.key).toMatch(/^search:[0-9a-f]{32}$/);
+    expect(row?.key).not.toContain("203.0.113.99");
+    expect(rateLimitStorageKey("search:203.0.113.99")).toBe(row?.key);
+    expect(rateLimitStorageKey("search:203.0.113.98")).not.toBe(row?.key);
   });
 
   it("é atômico: requisições simultâneas não furam o limite", async () => {
