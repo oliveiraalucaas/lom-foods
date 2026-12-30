@@ -1,4 +1,4 @@
-import { db } from "@/app/_lib/prisma";
+import { getRestaurantMenu } from "@/app/_data/restaurants";
 import { notFound } from "next/navigation";
 import RestaurantImage from "./_components/restaurant-image";
 import Image from "next/image";
@@ -17,46 +17,13 @@ interface RestaurantPageProps {
 
 const RestaurantPage = async ({ params }: RestaurantPageProps) => {
   const { id } = await params;
-  const restaurant = await db.restaurant.findUnique({
-    where: {
-      id,
-    },
-    include: {
-      categories: {
-        orderBy: {
-          createdAt: "desc",
-        },
-        include: {
-          products: {
-            where: {
-              restaurantId: id,
-            },
-            include: {
-              restaurant: {
-                select: {
-                  name: true,
-                },
-              },
-            },
-          },
-        },
-      },
-      products: {
-        take: 10,
-        include: {
-          restaurant: {
-            select: {
-              name: true,
-            },
-          },
-        },
-      },
-    },
-  });
+  const menu = await getRestaurantMenu(id);
 
-  if (!restaurant) {
+  if (!menu) {
     return notFound();
   }
+  const { restaurant, featuredProducts, categories } = menu;
+
   const [userFavoriteRestaurants, ratings, reviews] = await Promise.all([
     getSessionUserId().then(getUserFavoriteRestaurants),
     getRestaurantRatings([restaurant.id]),
@@ -96,7 +63,7 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
       </div>
 
       <div className="mt-3 flex gap-4 overflow-x-scroll px-5 [&::-webkit-scrollbar]:hidden">
-        {restaurant.categories.map((category) => (
+        {categories.map((category) => (
           <div
             key={category.id}
             className="min-w-[167px] rounded-lg bg-[#F4F4F4] text-center"
@@ -111,10 +78,10 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
       <div className="mt-6 space-y-4">
         {/* TODO: mostrar produtos mais pedidos quando implementarmos realização de pedido */}
         <h2 className="px-5 font-semibold">Mais Pedidos</h2>
-        <ProductList products={restaurant.products} />
+        <ProductList products={featuredProducts} />
       </div>
 
-      {restaurant.categories.map((category) => (
+      {categories.map((category) => (
         <div className="mt-6 space-y-4" key={category.id}>
           {/* TODO: mostrar produtos mais pedidos quando implementarmos realização de pedido */}
           <h2 className="px-5 font-semibold">{category.name}</h2>

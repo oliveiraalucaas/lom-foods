@@ -1,18 +1,33 @@
-import type { Prisma } from "@/prisma/generated/client";
 import { MAX_ITEM_QUANTITY } from "../_lib/schemas";
+import type { CustomerOrder } from "../_types/order";
 import type { CartProduct } from "../_types/product";
 
 export type { CartProduct };
 
-export type OrderWithProducts = Prisma.OrderGetPayload<{
-  include: {
-    restaurant: true;
-    products: { include: { product: true } };
-  };
-}>;
-
 export const clampQuantity = (quantity: number): number =>
   Math.min(Math.max(Math.trunc(quantity) || 1, 1), MAX_ITEM_QUANTITY);
+
+/**
+ * Item da sacola só com os campos que ela usa. Copia campo a campo porque a
+ * sacola é salva no navegador: um spread levaria junto o que viesse a mais.
+ */
+export const toCartProduct = (
+  product: Omit<CartProduct, "quantity">,
+  quantity: number,
+): CartProduct => ({
+  id: product.id,
+  name: product.name,
+  imageUrl: product.imageUrl,
+  price: product.price,
+  discountPercentage: product.discountPercentage,
+  restaurantId: product.restaurantId,
+  restaurant: {
+    id: product.restaurant.id,
+    deliveryFee: product.restaurant.deliveryFee,
+    deliveryTimeMinutes: product.restaurant.deliveryTimeMinutes,
+  },
+  quantity: clampQuantity(quantity),
+});
 
 /** A sacola tem itens de um restaurante diferente do informado? */
 export const hasProductsFromOtherRestaurant = (
@@ -96,18 +111,12 @@ export const cartReducer = (
  * - Ignora produtos que não pertencem mais ao restaurante do pedido.
  * - Respeita o limite de quantidade por item.
  */
-export const buildCartFromOrder = (order: OrderWithProducts): CartProduct[] =>
+export const buildCartFromOrder = (order: CustomerOrder): CartProduct[] =>
   order.products
     .filter(({ product }) => product.restaurantId === order.restaurantId)
-    .map(({ product, quantity }) => ({
-      ...product,
-      restaurant: {
-        id: order.restaurant.id,
-        deliveryFee: order.restaurant.deliveryFee,
-        deliveryTimeMinutes: order.restaurant.deliveryTimeMinutes,
-      },
-      quantity: clampQuantity(quantity),
-    }));
+    .map(({ product, quantity }) =>
+      toCartProduct({ ...product, restaurant: order.restaurant }, quantity),
+    );
 
 // ---------------------------------------------------------------------------
 // Persistência no navegador
@@ -118,7 +127,22 @@ export const CART_STORAGE_KEY = "lom-foods:cart:v1";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const isCartProduct = (value: unknown): value is CartProduct =>
+/** Valor em reais salvo como number ou, nas sacolas antigas, como string. */
+type StoredMoney = number | string;
+
+const isStoredMoney = (value: unknown): value is StoredMoney =>
+  (typeof value === "number" ||
+    (typeof value === "string" && value.trim() !== "")) &&
+  Number.isFinite(Number(value));
+
+type StoredCartProduct = Omit<CartProduct, "price" | "restaurant"> & {
+  price: StoredMoney;
+  restaurant: Omit<CartProduct["restaurant"], "deliveryFee"> & {
+    deliveryFee: StoredMoney;
+  };
+};
+
+const isStoredCartProduct = (value: unknown): value is StoredCartProduct =>
   isRecord(value) &&
   typeof value.id === "string" &&
   typeof value.name === "string" &&
@@ -126,21 +150,26 @@ const isCartProduct = (value: unknown): value is CartProduct =>
   typeof value.restaurantId === "string" &&
   typeof value.discountPercentage === "number" &&
   typeof value.quantity === "number" &&
-  (typeof value.price === "string" || typeof value.price === "number") &&
+  isStoredMoney(value.price) &&
   isRecord(value.restaurant) &&
-  value.restaurant.id === value.restaurantId;
+  value.restaurant.id === value.restaurantId &&
+  isStoredMoney(value.restaurant.deliveryFee) &&
+  typeof value.restaurant.deliveryTimeMinutes === "number";
 
 /**
  * Lê a sacola salva. Qualquer dado inválido ou de mais de um restaurante
  * resulta em sacola vazia. Os preços salvos servem só para exibição: o
  * servidor recalcula tudo ao finalizar o pedido.
+ *
+ * Sacolas salvas por versões antigas têm preços em string e campos a mais
+ * (ex.: o dono do restaurante): são convertidas, e os extras, descartados.
  */
 export const parseStoredCart = (raw: string | null): CartProduct[] => {
   if (!raw) return [];
 
   try {
     const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data) || !data.every(isCartProduct)) return [];
+    if (!Array.isArray(data) || !data.every(isStoredCartProduct)) return [];
 
     const restaurantIds = new Set(data.map((item) => item.restaurantId));
     if (restaurantIds.size > 1) return [];
@@ -148,7 +177,19 @@ export const parseStoredCart = (raw: string | null): CartProduct[] => {
     const productIds = new Set(data.map((item) => item.id));
     if (productIds.size !== data.length) return [];
 
-    return cartReducer([], { type: "replace", products: data });
+    return data.map((item) =>
+      toCartProduct(
+        {
+          ...item,
+          price: Number(item.price),
+          restaurant: {
+            ...item.restaurant,
+            deliveryFee: Number(item.restaurant.deliveryFee),
+          },
+        },
+        item.quantity,
+      ),
+    );
   } catch {
     return [];
   }

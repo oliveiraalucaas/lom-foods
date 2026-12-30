@@ -1,8 +1,8 @@
-import type { ProductWithRestaurantName } from "../_types/product";
+import type { ProductCard } from "../_types/product";
 import ProductItem from "./product-item";
 
 interface ProductListProps {
-  products: ProductWithRestaurantName[];
+  products: ProductCard[];
 }
 
 const ProductList = ({ products }: ProductListProps) => {

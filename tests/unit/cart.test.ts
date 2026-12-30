@@ -1,4 +1,3 @@
-import { Prisma } from "@/prisma/generated/client";
 import { describe, expect, it } from "vitest";
 import {
   buildCartFromOrder,
@@ -6,57 +5,41 @@ import {
   cartReducer,
   clampQuantity,
   hasProductsFromOtherRestaurant,
-  OrderWithProducts,
   parseStoredCart,
+  toCartProduct,
 } from "@/app/_helpers/cart";
 import { MAX_ITEM_QUANTITY } from "@/app/_lib/schemas";
-
-const D = (v: string) => new Prisma.Decimal(v);
-const now = new Date();
+import type { CustomerOrder } from "@/app/_types/order";
 
 const product = (id: string, restaurantId: string) => ({
   id,
   name: `Produto ${id}`,
-  description: "",
   imageUrl: "https://example.com/p.png",
-  price: D("10.00"),
+  price: 10,
   discountPercentage: 0,
   restaurantId,
-  categoryId: "cat",
-  createdAt: now,
 });
 
 const order = (
   items: { product: ReturnType<typeof product>; quantity: number }[],
-): OrderWithProducts => ({
+): CustomerOrder => ({
   id: "order-1",
-  userId: "user-1",
   restaurantId: "rest-a",
   restaurant: {
     id: "rest-a",
     name: "Restaurante A",
     imageUrl: "https://example.com/a.png",
-    deliveryFee: D("5.00"),
+    deliveryFee: 5,
     deliveryTimeMinutes: 30,
-    ownerId: null,
   },
-  deliveryFee: D("5.00"),
-  deliveryTimeMinutes: 30,
-  subtotalPrice: D("0"),
-  totalPrice: D("0"),
-  totalDiscounts: D("0"),
-  createdAt: now,
+  totalPrice: 0,
   status: "CONFIRMED",
-  statusUpdatedAt: now,
   products: items.map(({ product, quantity }, i) => ({
     id: `item-${i}`,
-    orderId: "order-1",
-    productId: product.id,
     product,
     quantity,
-    unitPrice: D("10.00"),
-    discountPercentage: 0,
   })),
+  review: null,
 });
 
 describe("buildCartFromOrder (Refazer pedido)", () => {
@@ -75,7 +58,7 @@ describe("buildCartFromOrder (Refazer pedido)", () => {
     expect(new Set(cart.map((p) => p.restaurant.id))).toEqual(
       new Set(["rest-a"]),
     );
-    expect(cart[0]?.restaurant.deliveryFee.toString()).toBe("5");
+    expect(cart[0]?.restaurant.deliveryFee).toBe(5);
   });
 
   it("ignora produto que não pertence mais ao restaurante do pedido", () => {
@@ -106,10 +89,23 @@ const item = (id: string, restaurantId: string, quantity = 1): CartProduct => ({
   ...product(id, restaurantId),
   restaurant: {
     id: restaurantId,
-    deliveryFee: D("5.00"),
+    deliveryFee: 5,
     deliveryTimeMinutes: 30,
   },
   quantity,
+});
+
+describe("toCartProduct", () => {
+  it("leva para a sacola só os campos que ela usa", () => {
+    const { quantity: _quantity, ...base } = item("p1", "rest-a");
+    const withExtras = {
+      ...base,
+      description: "não vai para a sacola",
+      restaurant: { ...base.restaurant, name: "A", ownerId: "user-dono" },
+    };
+
+    expect(toCartProduct(withExtras, 2)).toEqual(item("p1", "rest-a", 2));
+  });
 });
 
 describe("cartReducer", () => {
@@ -176,9 +172,27 @@ describe("cartReducer", () => {
 describe("parseStoredCart", () => {
   const stored = (data: unknown) => JSON.stringify(data);
 
-  it("restaura uma sacola válida (Decimal vira string no JSON)", () => {
-    const cart = parseStoredCart(stored([item("p1", "rest-a", 2)]));
-    expect(cart.map((p) => [p.id, p.quantity])).toEqual([["p1", 2]]);
+  it("restaura uma sacola válida", () => {
+    const saved = [item("p1", "rest-a", 2)];
+    expect(parseStoredCart(stored(saved))).toEqual(saved);
+  });
+
+  it("sacola antiga: converte preços em string e descarta campos a mais", () => {
+    const saved = item("p1", "rest-a", 2);
+    const legacy = {
+      ...saved,
+      price: "10",
+      description: "x",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      restaurant: {
+        ...saved.restaurant,
+        deliveryFee: "5",
+        name: "Restaurante A",
+        ownerId: "user-dono",
+      },
+    };
+
+    expect(parseStoredCart(stored([legacy]))).toEqual([saved]);
   });
 
   it.each([
@@ -186,6 +200,8 @@ describe("parseStoredCart", () => {
     ["JSON inválido", "{oops"],
     ["não é lista", stored({ id: "p1" })],
     ["item sem campos", stored([{ id: "p1" }])],
+    ["preço vazio", stored([{ ...item("p1", "rest-a"), price: "" }])],
+    ["preço não numérico", stored([{ ...item("p1", "rest-a"), price: "x" }])],
     ["dois restaurantes", stored([item("p1", "rest-a"), item("p2", "rest-b")])],
     ["produto repetido", stored([item("p1", "rest-a"), item("p1", "rest-a")])],
     [

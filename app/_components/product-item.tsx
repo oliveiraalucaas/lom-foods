@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProductWithRestaurantName } from "../_types/product";
+import type { ProductCard } from "../_types/product";
 import Image from "next/image";
 import { calculateProductTotalPrice, formatCurrency } from "../_helpers/price";
 import DiscountBadge from "./discount-badge";
@@ -8,7 +8,7 @@ import Link from "next/link";
 import { cn } from "../_lib/utils";
 
 interface ProductItemProps {
-  product: ProductWithRestaurantName;
+  product: ProductCard;
   className?: string;
 }
 
@@ -43,7 +43,7 @@ const ProductItem = ({ product, className }: ProductItemProps) => {
             </h3>
             {product.discountPercentage > 0 && (
               <span className="text-xs text-muted-foreground line-through">
-                {formatCurrency(Number(product.price))}
+                {formatCurrency(product.price)}
               </span>
             )}
           </div>

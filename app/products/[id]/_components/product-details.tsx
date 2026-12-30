@@ -22,17 +22,18 @@ import { CartContext } from "@/app/_context/cart";
 import {
   clampQuantity,
   hasProductsFromOtherRestaurant,
+  toCartProduct,
 } from "@/app/_helpers/cart";
 import {
   calculateProductTotalPrice,
   formatCurrency,
 } from "@/app/_helpers/price";
 import { MAX_ITEM_QUANTITY } from "@/app/_lib/schemas";
-import type { ProductWithRestaurant } from "@/app/_types/product";
+import type { ProductCard, ProductDetail } from "@/app/_types/product";
 
 interface ProductDetailsProps {
-  product: ProductWithRestaurant;
-  complementaryProducts: ProductWithRestaurant[];
+  product: ProductDetail;
+  complementaryProducts: ProductCard[];
   complementaryTitle: string;
 }
 
@@ -49,7 +50,7 @@ const ProductDetails = ({
   const { addProductToCart, products } = useContext(CartContext);
 
   const addToCart = () => {
-    addProductToCart({ ...product, quantity });
+    addProductToCart(toCartProduct(product, quantity));
     setIsCartOpen(true);
   };
 
@@ -95,7 +96,7 @@ const ProductDetails = ({
 
             {product.discountPercentage > 0 && (
               <p className="text-sm text-muted-foreground">
-                De: {formatCurrency(Number(product.price))}
+                De: {formatCurrency(product.price)}
               </p>
             )}
           </div>

@@ -4,7 +4,7 @@ import Search from "./_components/search";
 import ProductList from "./_components/product-list";
 import { Button } from "./_components/ui/button";
 import { ChevronRightIcon } from "lucide-react";
-import { db } from "./_lib/prisma";
+import { getDiscountedProducts } from "./_data/products";
 import { FEATURED_CATEGORY_NAMES, findCategoryIdByName } from "./_lib/catalog";
 import PromoBanner from "./_components/promo-banner";
 import RestaurantList from "./_components/restaurant-list";
@@ -14,24 +14,8 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 const getHomeData = async () => {
-  const getProducts = db.product.findMany({
-    where: {
-      discountPercentage: {
-        gt: 0,
-      },
-    },
-    take: 10,
-    include: {
-      restaurant: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
-
   const [products, burgersCategoryId, pizzasCategoryId] = await Promise.all([
-    getProducts,
+    getDiscountedProducts(10),
     findCategoryIdByName(FEATURED_CATEGORY_NAMES.burgers),
     findCategoryIdByName(FEATURED_CATEGORY_NAMES.pizzas),
   ]);
