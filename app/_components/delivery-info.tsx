@@ -1,10 +1,10 @@
 import { BikeIcon, TimerIcon } from "lucide-react";
 import { Card } from "./ui/card";
 import { formatCurrency } from "../_helpers/price";
-import { Restaurant } from "@/prisma/generated/browser";
+import type { RestaurantCard } from "../_types/product";
 
 interface DeliveryInfoProps {
-  restaurant: Pick<Restaurant, "deliveryFee" | "deliveryTimeMinutes">;
+  restaurant: Pick<RestaurantCard, "deliveryFee" | "deliveryTimeMinutes">;
 }
 
 const DeliveryInfo = ({ restaurant }: DeliveryInfoProps) => {
@@ -18,9 +18,9 @@ const DeliveryInfo = ({ restaurant }: DeliveryInfoProps) => {
             <BikeIcon size={14} />
           </div>
 
-          {Number(restaurant.deliveryFee) > 0 ? (
+          {restaurant.deliveryFee > 0 ? (
             <p className="text-xs font-semibold">
-              {formatCurrency(Number(restaurant.deliveryFee))}
+              {formatCurrency(restaurant.deliveryFee)}
             </p>
           ) : (
             <p className="text-xs font-semibold">Grátis</p>

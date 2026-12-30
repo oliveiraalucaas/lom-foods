@@ -5,7 +5,8 @@ import { Button } from "@/app/_components/ui/button";
 import { Card, CardContent } from "@/app/_components/ui/card";
 import { Separator } from "@/app/_components/ui/separator";
 import { CartContext } from "@/app/_context/cart";
-import { buildCartFromOrder, OrderWithProducts } from "@/app/_helpers/cart";
+import { buildCartFromOrder } from "@/app/_helpers/cart";
+import type { CustomerOrder } from "@/app/_types/order";
 import { formatCurrency } from "@/app/_helpers/price";
 import OrderStatusBadge from "@/app/_components/order-status-badge";
 import { canCustomerCancel, canReviewOrder } from "@/app/_helpers/order-status";
@@ -17,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { useContext } from "react";
 
 interface OrderItemProps {
-  order: OrderWithProducts & { review: { rating: number } | null };
+  order: CustomerOrder;
 }
 
 const OrderItem = ({ order }: OrderItemProps) => {
@@ -85,7 +86,7 @@ const OrderItem = ({ order }: OrderItemProps) => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm">{formatCurrency(Number(order.totalPrice))}</p>
+          <p className="text-sm">{formatCurrency(order.totalPrice)}</p>
           <div className="flex flex-wrap items-center gap-1">
             {canCustomerCancel(order.status) && (
               <CancelOrderButton orderId={order.id} />

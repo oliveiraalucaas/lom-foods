@@ -1,26 +1,12 @@
 import Header from "@/app/_components/header";
 import ProductItem from "@/app/_components/product-item";
-import { db } from "@/app/_lib/prisma";
+import { getDiscountedProducts } from "@/app/_data/products";
 
 // Os dados vêm do banco a cada requisição (não congelar no build).
 export const dynamic = "force-dynamic";
 
 const RecommendedProductsPage = async () => {
-  const products = await db.product.findMany({
-    where: {
-      discountPercentage: {
-        gt: 0,
-      },
-    },
-    take: 20,
-    include: {
-      restaurant: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
+  const products = await getDiscountedProducts(20);
 
   // TODO: pegar produtos com mais pedidos
   return (

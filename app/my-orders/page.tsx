@@ -1,4 +1,4 @@
-import { db } from "../_lib/prisma";
+import { getCustomerOrders } from "../_data/orders";
 import { getSessionUserId } from "../_lib/session";
 import { redirect } from "next/navigation";
 import Header from "../_components/header";
@@ -11,23 +11,7 @@ const MyOrdersPage = async () => {
     return redirect("/");
   }
 
-  const orders = await db.order.findMany({
-    where: {
-      userId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      restaurant: true,
-      products: {
-        include: {
-          product: true,
-        },
-      },
-      review: { select: { rating: true } },
-    },
-  });
+  const orders = await getCustomerOrders(userId);
 
   return (
     <>

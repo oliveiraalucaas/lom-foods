@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
+import { getProductPage } from "@/app/_data/products";
 import { FEATURED_CATEGORY_NAMES } from "@/app/_lib/catalog";
-import { db } from "@/app/_lib/prisma";
 import ProductDetails from "./_components/product-details";
 import ProductImage from "./_components/product-image";
 
@@ -11,29 +11,18 @@ interface ProductPageProps {
 const ProductPage = async ({ params }: ProductPageProps) => {
   const { id } = await params;
 
-  const product = await db.product.findUnique({
-    where: { id },
-    include: { restaurant: true },
-  });
+  const page = await getProductPage(id);
 
-  if (!product) {
+  if (!page) {
     return notFound();
   }
-
-  // Sugestões: sucos do mesmo restaurante (sem repetir o próprio produto).
-  const juices = await db.product.findMany({
-    where: {
-      id: { not: product.id },
-      restaurantId: product.restaurantId,
-      category: { name: FEATURED_CATEGORY_NAMES.juices },
-    },
-    include: { restaurant: true },
-    take: 10,
-  });
+  const { product, juices } = page;
 
   return (
     <div>
-      <ProductImage product={product} />
+      <ProductImage
+        product={{ name: product.name, imageUrl: product.imageUrl }}
+      />
 
       <ProductDetails
         product={product}

@@ -1,6 +1,6 @@
 import Header from "@/app/_components/header";
 import ProductItem from "@/app/_components/product-item";
-import { db } from "@/app/_lib/prisma";
+import { getCategoryWithProducts } from "@/app/_data/products";
 import { notFound } from "next/navigation";
 
 interface CategoriesPageProps {
@@ -9,22 +9,7 @@ interface CategoriesPageProps {
 
 const CategoriesPage = async ({ params }: CategoriesPageProps) => {
   const { id } = await params;
-  const category = await db.category.findUnique({
-    where: {
-      id,
-    },
-    include: {
-      products: {
-        include: {
-          restaurant: {
-            select: {
-              name: true,
-            },
-          },
-        },
-      },
-    },
-  });
+  const category = await getCategoryWithProducts(id);
 
   if (!category) {
     return notFound();

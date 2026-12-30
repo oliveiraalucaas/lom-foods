@@ -1,7 +1,7 @@
 import Header from "@/app/_components/header";
 import RestaurantItem from "@/app/_components/restaurant-item";
 import { getUserFavoriteRestaurants } from "@/app/_data/favorites";
-import { db } from "@/app/_lib/prisma";
+import { getRestaurants } from "@/app/_data/restaurants";
 import { getSessionUserId } from "@/app/_lib/session";
 import { getRestaurantRatings } from "@/app/_data/reviews";
 
@@ -9,7 +9,7 @@ const RecommendedRestaurants = async () => {
   const userFavoriteRestaurants = await getUserFavoriteRestaurants(
     await getSessionUserId(),
   );
-  const restaurants = await db.restaurant.findMany({});
+  const restaurants = await getRestaurants();
   const ratings = await getRestaurantRatings(restaurants.map(({ id }) => id));
 
   return (

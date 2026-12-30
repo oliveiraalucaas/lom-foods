@@ -1,4 +1,5 @@
 import { db } from "../_lib/prisma";
+import { restaurantCardSelect, toRestaurantCard } from "./cards";
 
 /**
  * Favoritos de um usuário. Sem usuário, retorna lista vazia.
@@ -19,9 +20,17 @@ export const getUserFavoriteRestaurantsWithRestaurant = async (
 ) => {
   if (!userId) return [];
 
-  return db.userFavoriteRestaurant.findMany({
+  const favorites = await db.userFavoriteRestaurant.findMany({
     where: { userId },
-    include: { restaurant: true },
+    select: {
+      restaurantId: true,
+      restaurant: { select: restaurantCardSelect },
+    },
     orderBy: { createdAt: "desc" },
   });
+
+  return favorites.map(({ restaurantId, restaurant }) => ({
+    restaurantId,
+    restaurant: toRestaurantCard(restaurant),
+  }));
 };

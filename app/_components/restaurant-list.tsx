@@ -1,12 +1,12 @@
-import { db } from "../_lib/prisma";
 import RestaurantItem from "./restaurant-item";
+import { getRestaurants } from "../_data/restaurants";
 import { getUserFavoriteRestaurants } from "../_data/favorites";
 import { getSessionUserId } from "../_lib/session";
 import { getRestaurantRatings } from "../_data/reviews";
 
 const RestaurantList = async () => {
   // TODO: pegar restaurantes com maior número de pedidos
-  const restaurants = await db.restaurant.findMany({ take: 10 });
+  const restaurants = await getRestaurants(10);
   const userFavoriteRestaurants = await getUserFavoriteRestaurants(
     await getSessionUserId(),
   );

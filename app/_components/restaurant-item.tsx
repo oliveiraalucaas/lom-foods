@@ -2,19 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Restaurant, UserFavoriteRestaurant } from "@/prisma/generated/browser";
 import { BikeIcon, TimerIcon } from "lucide-react";
 import { formatCurrency } from "../_helpers/price";
-import { isRestaurantFavorited } from "../_helpers/restaurant";
+import {
+  type FavoriteRef,
+  isRestaurantFavorited,
+} from "../_helpers/restaurant";
 import { cn } from "../_lib/utils";
 import FavoriteButton from "./favorite-button";
 import RestaurantRatingBadge from "./restaurant-rating-badge";
 import type { RestaurantRating } from "../_data/reviews";
+import type { RestaurantCard } from "../_types/product";
 
 interface RestaurantItemProps {
-  restaurant: Restaurant;
+  restaurant: RestaurantCard;
   className?: string;
-  userFavoriteRestaurants: UserFavoriteRestaurant[];
+  userFavoriteRestaurants: FavoriteRef[];
   rating?: RestaurantRating;
 }
 
@@ -71,9 +74,9 @@ const RestaurantItem = ({
             <div className="flex items-center gap-1">
               <BikeIcon className="text-primary" size={14} aria-hidden />
               <span className="text-xs text-muted-foreground">
-                {Number(restaurant.deliveryFee) === 0
+                {restaurant.deliveryFee === 0
                   ? "Entrega grátis"
-                  : formatCurrency(Number(restaurant.deliveryFee))}
+                  : formatCurrency(restaurant.deliveryFee)}
               </span>
             </div>
 
